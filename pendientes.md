@@ -31,7 +31,7 @@ Y lo que se sabe de la última sesión:
 
 ## Otros formatos de entrada
 
-Objetivo del proyecto: leer todo tipo de especificaciones. Hoy: Swagger 2.0, OpenAPI 3.0/3.1/3.2 y, en la rama `claude/project-thread-jt43ww` (sin publicar), **colecciones Postman v2.1/v2.0** ([docs/POSTMAN.md](docs/POSTMAN.md)).
+Objetivo del proyecto: leer todo tipo de especificaciones. Hoy: Swagger 2.0, OpenAPI 3.0/3.1/3.2 y, desde la 1.16.0, **colecciones Postman v2.1/v2.0** ([docs/POSTMAN.md](docs/POSTMAN.md)).
 
 - [ ] **Postman, lo que falta:** leer un fichero de entorno (`--postman-environment=`) para resolver variables que no están en la colección; autenticación `oauth1`, `digest`, `hawk`, `awsv4`, `ntlm` (hoy se genera sin ella y avisa); nombres mejores para modelos de sobres repetidos (`Data`, `Data2` en la colección de Twitter); probar con más colecciones reales y contra un servidor.
 - [ ] **Segmentos de ruta numéricos:** `/status/404` falla con «PHP identifier must begin with a Latin letter: 404». No es de Postman: cualquier contrato con un segmento literal numérico falla igual (visto con la colección de ejemplo de Newman).
