@@ -59,6 +59,8 @@ analyse delimited-query query-delimited-openapi31.json 'Example\DelimitedQuerySd
 
 analyse query-objects query-objects-openapi31.json 'Example\QueryObjectSdk'
 
+analyse postman-library library-postman21.json 'Example\PostmanLibrarySdk'
+
 analyse forms forms-openapi31.json 'Example\FormSdk'
 
 analyse typed-collections typed-collections-openapi31.json 'Example\TypedCollectionsSdk'
