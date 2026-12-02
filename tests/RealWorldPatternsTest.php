@@ -203,4 +203,79 @@ final class RealWorldPatternsTest extends TestCase
         self::emit($swagger, $normalizer);
         self::assertSame([], $normalizer->skippedOperations());
     }
+
+    /** @return array<string, mixed> weather.gov's GeoJSON shapes: a feature whose `properties` is any object, and a collection of them. */
+    private static function geoJson(): array
+    {
+        return [
+            'GeoJsonFeatureCollection' => ['required' => ['type', 'features'], 'type' => 'object', 'properties' => [
+                'type' => ['enum' => ['FeatureCollection'], 'type' => 'string'],
+                'features' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/GeoJsonFeature']],
+            ]],
+            'GeoJsonFeature' => ['required' => ['type', 'geometry', 'properties'], 'type' => 'object', 'additionalProperties' => false, 'properties' => [
+                'id' => ['type' => 'string', 'format' => 'uri'],
+                'type' => ['enum' => ['Feature'], 'type' => 'string'],
+                'geometry' => ['$ref' => '#/components/schemas/GeoJsonGeometry'],
+                'properties' => ['type' => 'object'],
+            ]],
+            'GeoJsonGeometry' => ['type' => ['object', 'null'], 'properties' => ['type' => ['type' => 'string']]],
+            'Alert' => ['type' => 'object', 'properties' => ['headline' => ['type' => ['string', 'null']], 'severity' => ['type' => 'string']]],
+        ];
+    }
+
+    /** @param array<string, string> $files */
+    private static function file(array $files, string $suffix): string
+    {
+        $found = array_filter($files, static fn (string $path): bool => str_ends_with($path, $suffix), ARRAY_FILTER_USE_KEY);
+        self::assertCount(1, $found, "One generated file ends with $suffix");
+        return (string) reset($found);
+    }
+
+    public function testAnExtensionThatDescribesTheItemsOfAListInlineRefinesTheListedModel(): void
+    {
+        // weather.gov: AlertCollectionGeoJson re-declares `features` as items whose `properties` is an Alert; each item is
+        // still a GeoJsonFeature (id, type, geometry), with the Alert as its `properties`.
+        $files = self::emit(self::spec(['AlertCollectionGeoJson' => ['allOf' => [
+            ['$ref' => '#/components/schemas/GeoJsonFeatureCollection'],
+            ['type' => 'object', 'properties' => ['features' => ['type' => 'array', 'items' => [
+                'type' => 'object', 'properties' => ['properties' => ['$ref' => '#/components/schemas/Alert']],
+            ]]]],
+        ]]] + self::geoJson()));
+        $item = self::file($files, 'DTOs/AlertCollectionGeoJson/FeaturesDTO.php');
+        self::assertMatchesRegularExpression('/public \\\\Example\\\\Real\d+\\\\DTOs\\\\Alert \$properties;/', $item);
+        self::assertMatchesRegularExpression('/public \??\\\\Example\\\\Real\d+\\\\DTOs\\\\GeoJson\\\\Geometry \$geometry;/', $item);
+        self::assertStringContainsString('public string $id;', $item);
+        self::assertMatchesRegularExpression('/expected_type = \\\\Example\\\\Real\d+\\\\DTOs\\\\AlertCollectionGeoJson\\\\FeaturesDTO::class/', self::file($files, 'Collections/AlertCollectionGeoJson/FeaturesCollection.php'));
+    }
+
+    public function testAnExtensionThatListsItemsAsAnAllOfOfTheListedModelRefinesIt(): void
+    {
+        $files = self::emit(self::spec(['AlertCollectionGeoJson' => ['allOf' => [
+            ['$ref' => '#/components/schemas/GeoJsonFeatureCollection'],
+            ['type' => 'object', 'properties' => ['features' => ['type' => 'array', 'items' => ['allOf' => [
+                ['$ref' => '#/components/schemas/GeoJsonFeature'],
+                ['type' => 'object', 'properties' => ['properties' => ['$ref' => '#/components/schemas/Alert']]],
+            ]]]]],
+        ]]] + self::geoJson()));
+        self::assertMatchesRegularExpression('/public \\\\Example\\\\Real\d+\\\\DTOs\\\\Alert \$properties;/', self::file($files, 'DTOs/AlertCollectionGeoJson/FeaturesDTO.php'));
+    }
+
+    public function testAModelNarrowsAFreeFormObjectOfItsBase(): void
+    {
+        // weather.gov: AlertGeoJson is a GeoJsonFeature whose `properties` (any object in the base) is an Alert.
+        $files = self::emit(self::spec(['AlertGeoJson' => ['allOf' => [
+            ['$ref' => '#/components/schemas/GeoJsonFeature'],
+            ['type' => 'object', 'properties' => ['properties' => ['$ref' => '#/components/schemas/Alert']]],
+        ]]] + self::geoJson()));
+        self::assertMatchesRegularExpression('/public \\\\Example\\\\Real\d+\\\\DTOs\\\\Alert \$properties;/', self::file($files, 'DTOs/AlertGeoJson.php'));
+    }
+
+    public function testAFreeFormObjectIsNotNarrowedToAScalar(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        self::emit(self::spec(['Odd' => ['allOf' => [
+            ['type' => 'object', 'properties' => ['properties' => ['type' => 'object']]],
+            ['type' => 'object', 'properties' => ['properties' => ['$ref' => '#/components/schemas/Name']]],
+        ]], 'Name' => ['type' => 'string']]));
+    }
 }

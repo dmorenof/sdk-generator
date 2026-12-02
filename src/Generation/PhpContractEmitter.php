@@ -1047,6 +1047,19 @@ final class PhpContractEmitter
             $this->flattened[$where] = true;
             return $right;
         }
+        if ($left->kind === SchemaKind::Array && $right->kind === SchemaKind::Array && ($items = $this->refinedItems($left, $right)) !== null) {
+            // The extension describes the items of the base's list inline (weather.gov: `features` of GeoJsonFeature, re-declared
+            // as items whose `properties` is an Alert): allOf asks for both, so each item is the base's model with the extension.
+            $this->flattened[$where] = true;
+            return new SchemaDefinition(...array_replace(get_object_vars($right), ['items' => $items]));
+        }
+        if ($left->kind === SchemaKind::Object && self::openObject($left) && $left->nullable === $right->nullable
+            && ($right->kind === SchemaKind::Object ? $right->discriminator === null : $this->objectModel($right))) {
+            // A free-form object (`properties: {type: object}` in a GeoJSON feature) that the extension declares as a model or
+            // an object with fields: any object satisfies the base, so the extension's declaration is the intersection.
+            $this->flattened[$where] = true;
+            return $right;
+        }
         // A property that the extension re-declares as a model that extends the model the base declared (`action`: `VoiceActionDetails`
         // in the base, `PlainVoiceActionDetails` in the extension) is the narrower model, as with lists above.
         if ($left->kind === SchemaKind::Reference && $right->kind === SchemaKind::Reference && $left->nullable === $right->nullable) {
@@ -1132,6 +1145,65 @@ final class PhpContractEmitter
         $base = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($left->items, $models);
         $narrow = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($right->items, $models);
         return $a == $b && $base !== null && $narrow !== null && $this->extendsModel($narrow, $base);
+    }
+
+    /**
+     * The items of $right as allOf the items of $left, when $left lists a model and $right describes its items inline with an
+     * object, or with an allOf that already names that model (or a model that extends it); null when they are not a refinement.
+     */
+    private function refinedItems(SchemaDefinition $left, SchemaDefinition $right): ?SchemaDefinition
+    {
+        $base = $left->items;
+        $items = $right->items;
+        if ($base === null || $items === null || $base->kind !== SchemaKind::Reference || $base->nullable !== $items->nullable) {
+            return null;
+        }
+        $a = get_object_vars($left);
+        $b = get_object_vars($right);
+        unset($a['items'], $b['items'], $a['title'], $b['title'], $a['description'], $b['description'], $a['annotations'], $b['annotations']);
+        if ($a != $b) {
+            return null;
+        }
+        $models = array_values($this->modelDefinitions);
+        $name = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($base, $models);
+        if ($name === null) {
+            return null;
+        }
+        if ($items->kind === SchemaKind::Object && $items->discriminator === null && $items->enumValues === []) {
+            return new SchemaDefinition(SchemaKind::AllOf, nullable: $items->nullable, branches: [$base, $items],
+                title: $items->title, description: $items->description, annotations: $items->annotations);
+        }
+        if ($items->kind === SchemaKind::AllOf) {
+            foreach ($items->branches as $branch) {
+                $parent = $branch->kind === SchemaKind::Reference ? \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($branch, $models) : null;
+                if ($parent !== null && ($parent === $name || $this->extendsModel($parent, $name))) {
+                    return $items;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Whether a reference names a model that is an object (directly or as an allOf of objects). */
+    private function objectModel(SchemaDefinition $schema): bool
+    {
+        if ($schema->kind !== SchemaKind::Reference) {
+            return false;
+        }
+        try {
+            $target = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+        return in_array($target->kind, [SchemaKind::Object, SchemaKind::AllOf], true);
+    }
+
+    /** An object that declares nothing about its members (`type: object`): any object satisfies it. */
+    private static function openObject(SchemaDefinition $schema): bool
+    {
+        return $schema->properties === [] && $schema->enumValues === [] && $schema->discriminator === null
+            && ($schema->additionalProperties === null || $schema->additionalProperties === true)
+            && $schema->validation === [] && $schema->branches === [];
     }
 
     /** Whether a model is, through allOf references, a kind of another. */
