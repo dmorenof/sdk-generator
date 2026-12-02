@@ -29,6 +29,14 @@ Y lo que se sabe de la última sesión:
 - [ ] **Construir un modelo con argumentos con nombre:** hoy hay que crear el objeto y asignar propiedad a propiedad (`$params = new PokemonFilters(); $params->limit = 20; Pokemon::get($params);`), porque el constructor de `DTO` es `__construct(?object $json = null)` y sirve para hidratar una respuesta. Lo deseable es `Pokemon::get(new PokemonFilters(limit: 20))`. Dos caminos: (a) constructor con argumentos con nombre, que ha de convivir con la hidratación desde JSON y obliga a revisar todos los puntos donde el runtime construye un modelo; (b) un método estático aditivo, `PokemonFilters::of(limit: 20)`, que no toca el constructor ni el hidratador y no rompe los SDK ya publicados. Cualquiera exige una versión nueva del generador y, para que lleguen a los 18 SDK, regenerarlos y publicarlos de nuevo. Antes de decidir: comprobar cómo afecta a las reglas de validación (los hooks `set` y `REQUIRED_FIELDS`) y a PHPStan max. Propuesto el 2026-11-26.
 - [ ] **Nombres de las clases de error de varios SDKs ya generados:** quien regenere con la 1.14.0 verá las clases de error idénticas compartidas (`Responses/Errors/Status401Response`); el cambio de nombre está documentado en el CHANGELOG.
 
+## Otros formatos de entrada
+
+Objetivo del proyecto: leer todo tipo de especificaciones. Hoy: Swagger 2.0, OpenAPI 3.0/3.1/3.2 y, en la rama `claude/project-thread-jt43ww` (sin publicar), **colecciones Postman v2.1/v2.0** ([docs/POSTMAN.md](docs/POSTMAN.md)).
+
+- [ ] **Postman, lo que falta:** leer un fichero de entorno (`--postman-environment=`) para resolver variables que no están en la colección; autenticación `oauth1`, `digest`, `hawk`, `awsv4`, `ntlm` (hoy se genera sin ella y avisa); nombres mejores para modelos de sobres repetidos (`Data`, `Data2` en la colección de Twitter); probar con más colecciones reales y contra un servidor.
+- [ ] **Segmentos de ruta numéricos:** `/status/404` falla con «PHP identifier must begin with a Latin letter: 404». No es de Postman: cualquier contrato con un segmento literal numérico falla igual (visto con la colección de ejemplo de Newman).
+- [ ] RAML, API Blueprint, AsyncAPI, GraphQL, WSDL, gRPC: sin empezar.
+
 ## Cobertura medida con especificaciones oficiales
 
 `--inspect` el 2026-11-24, con este cambio. Solo dice si el generador **acepta** el contrato; no que el SDK generado funcione.

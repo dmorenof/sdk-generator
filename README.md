@@ -3,7 +3,7 @@
 [![PHP package CI](https://github.com/dmorenof/sdk-generator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmorenof/sdk-generator/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Turn an OpenAPI or Swagger file into a typed PHP SDK you can install with Composer.
+Turn an OpenAPI or Swagger file, or a Postman collection, into a typed PHP SDK you can install with Composer.
 
 ```bash
 php bin/generate-sdk.php api.json build/acme-sdk 'Acme\Sdk' acme/sdk
@@ -57,7 +57,7 @@ php bin/generate-sdk.php \
 cd build/accounts-sdk && composer install
 ```
 
-Arguments: the specification (JSON, or YAML with `.yaml`/`.yml`), an output directory (empty or absent), the PHP root namespace and the Composer package name.
+Arguments: the specification (JSON, or YAML with `.yaml`/`.yml`, or a Postman collection v2.1 exported as JSON), an output directory (empty or absent), the PHP root namespace and the Composer package name.
 
 Using the generated SDK:
 
@@ -99,6 +99,7 @@ Every property that has rules gets a PHP 8.4 `set` hook in the generated model, 
 ## What is supported
 
 - Swagger 2.0, OpenAPI 3.0.x and 3.1.x, in JSON or YAML.
+- Postman collections v2.1 (and v2.0): read as the OpenAPI document they describe, with schemas inferred from the saved examples. See [Postman collections](docs/POSTMAN.md).
 - Models, enums, typed collections, maps, discriminators, `allOf`/`oneOf`/`anyOf` within limits.
 - Path, query, header and cookie parameters; JSON, forms, multipart, text and binary bodies; exact/range/default response selection.
 - Security: API key, HTTP basic/bearer, OAuth2 and OpenID Connect (a token you supply, or a token provider such as `OAuth2ClientCredentials`) an OpenID Connect scheme's `openIdConnectUrl` (the generated client offers `Client::openIdDiscovery()`, which fetches the provider's endpoints) and, in OpenAPI 3.1, `mutualTLS` (a `ClientCertificate` the default Guzzle transport presents in the TLS handshake of the operations that require it), selected per operation. OAuth2 endpoints and scopes are not generated into the SDK.
@@ -142,7 +143,7 @@ Details, method and limits: [Why this runtime](https://github.com/dmorenof/sdk-r
 
 ## Documentation
 
-[Supported scope](docs/SUPPORTED_SCOPE.md) · [Design and naming](docs/SDK_DESIGN.md) · [Public API](docs/PUBLIC_API.md) · [Ready-to-use client](docs/READY_TO_USE_CLIENT.md) · [Try without local PHP](docs/TRY_WITHOUT_LOCAL_PHP.md) · [Changelog](CHANGELOG.md) · [Releasing](RELEASING.md) · [Roadmap](pendientes.md)
+[Supported scope](docs/SUPPORTED_SCOPE.md) · [Postman collections](docs/POSTMAN.md) · [Design and naming](docs/SDK_DESIGN.md) · [Public API](docs/PUBLIC_API.md) · [Ready-to-use client](docs/READY_TO_USE_CLIENT.md) · [Try without local PHP](docs/TRY_WITHOUT_LOCAL_PHP.md) · [Changelog](CHANGELOG.md) · [Releasing](RELEASING.md) · [Roadmap](pendientes.md)
 
 One document per feature area lives in [docs/](docs/): forms, query arrays and objects, path styles, cookies, responses, error payloads, schema rules and more.
 

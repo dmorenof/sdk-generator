@@ -36,7 +36,7 @@ foreach (array_slice($argv, 1) as $argument) {
     }
 }
 if (($referenceRoot !== null && !$resolveLocal) || ($inspect && count($arguments) !== 1) || (!$inspect && !in_array(count($arguments), [3, 4], true))) {
-    fwrite(STDERR, "Usage: generate-sdk.php [--strict] [--skip-unsupported] [--validate-formats] <spec.json|yaml> <output-directory> [Php\\Namespace] <vendor/package>\n"
+    fwrite(STDERR, "Usage: generate-sdk.php [--strict] [--skip-unsupported] [--validate-formats] <spec.json|yaml|postman_collection.json> <output-directory> [Php\\Namespace] <vendor/package>\n"
         . "       generate-sdk.php --inspect|--dry-run <spec.json|yaml>\n"
         . "       Add --server=https://host[:port] for a document that does not name its server (Swagger without host, OpenAPI without servers).\n"
         . "       Add --skip-unsupported to leave out, and list, the operations this generator cannot execute instead of refusing the whole API.\n"
@@ -74,8 +74,21 @@ try {
 
     $extension = strtolower(pathinfo($input, PATHINFO_EXTENSION));
     $format = $bundle === null && in_array($extension, ['yaml', 'yml'], true) ? 'yaml' : 'json';
+    // A Postman collection is read as the OpenAPI document it describes; what had to be inferred is reported as a warning.
+    $postmanNotes = [];
+    if ($bundle === null && $format === 'json') {
+        $decoded = json_decode($source, true);
+        if (\Dmorenof\SdkGenerator\Parsing\PostmanCollection::matches($decoded)) {
+            $postman = new \Dmorenof\SdkGenerator\Parsing\PostmanCollection();
+            $source = json_encode($postman->toOpenApi($decoded), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+            $postmanNotes = $postman->notes();
+        }
+    }
     $inspector = new \Dmorenof\SdkGenerator\Diagnostics\DocumentInspector();
     $report = $bundle === null ? $inspector->inspect($source, $format, $input) : $inspector->inspectBundle($bundle);
+    foreach ($postmanNotes as $note) {
+        $report['diagnostics'][] = new \Dmorenof\SdkGenerator\Diagnostics\Diagnostic('postman_inference', 'warning', '', $note, $input);
+    }
     if ($inspect) {
         echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
         exit($report['strictlyAccepted'] ? 0 : 1);
