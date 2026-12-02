@@ -57,13 +57,22 @@ try {
     check($error->getCode() === 404, 'GET of a date with no data is an ApiException 404');
 }
 
+// Since runtime 1.12.0 a call only serializes: a request is not validated when it is sent, and a list parameter has
+// no `set` hook (a native array cannot have one). What you put in is checked by validate().
+$bad = new LatestParams();
+$bad->symbols = ['EUR', 'XXX'];
 try {
-    $bad = new LatestParams();
-    $bad->symbols = ['EUR', 'XXX'];
-    $client->resource(Latest::class)->get($bad);
-    check(false, 'an unknown currency is refused before sending');
+    $bad->validate();
+    check(false, 'an unknown currency is refused by validate()');
 } catch (UnexpectedValueException) {
-    check(true, 'an unknown currency is refused before sending');
+    check(true, 'an unknown currency is refused by validate()');
+}
+
+try {
+    $client->resource(Latest::class)->get($bad);
+    check(false, 'an unknown currency sent unchecked is refused by the server');
+} catch (ApiException $error) {
+    check($error->getCode() === 404, 'an unknown currency sent unchecked is an ApiException 404 from the server');
 }
 
 echo "Frankfurter live smoke passed.\n";
