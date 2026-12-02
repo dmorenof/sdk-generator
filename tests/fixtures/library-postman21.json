@@ -1,0 +1,170 @@
+{
+  "info": {
+    "_postman_id": "8a1e3c52-1b5f-4b0e-9d3b-0f6f3c4d5e6f",
+    "name": "Library API",
+    "description": "A small library: books, authors and loans.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{token}}", "type": "string"}]},
+  "variable": [
+    {"key": "baseUrl", "value": "https://library.example.com/v2"},
+    {"key": "token", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "Books",
+      "item": [
+        {
+          "name": "List books",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Accept", "value": "application/json"}, {"key": "Accept-Language", "value": "es"}],
+            "url": {
+              "raw": "{{baseUrl}}/books?page=1&limit=20&available=true&tag=novel&tag=classic",
+              "host": ["{{baseUrl}}"],
+              "path": ["books"],
+              "query": [
+                {"key": "page", "value": "1", "description": "Page number, from 1."},
+                {"key": "limit", "value": "20"},
+                {"key": "available", "value": "true"},
+                {"key": "tag", "value": "novel"},
+                {"key": "tag", "value": "classic"},
+                {"key": "q", "value": "", "disabled": true}
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Two books",
+              "originalRequest": {"method": "GET", "url": "{{baseUrl}}/books"},
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type", "value": "application/json; charset=utf-8"}],
+              "body": "{\"total\": 2, \"items\": [{\"id\": 1, \"title\": \"Dune\", \"price\": 9.5, \"isbn\": null, \"author\": {\"id\": 7, \"name\": \"Frank Herbert\"}, \"tags\": [\"novel\"]}, {\"id\": 2, \"title\": \"Emma\", \"price\": 8, \"isbn\": \"978-0141439587\", \"author\": {\"id\": 9, \"name\": \"Jane Austen\"}, \"tags\": []}]}"
+            },
+            {
+              "name": "Empty page",
+              "status": "OK",
+              "code": 200,
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\"total\": 0, \"items\": []}"
+            }
+          ]
+        },
+        {
+          "name": "Get book",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/books/:bookId",
+              "host": ["{{baseUrl}}"],
+              "path": ["books", ":bookId"],
+              "variable": [{"key": "bookId", "value": "1", "description": "Identifier of the book."}]
+            }
+          },
+          "response": [
+            {
+              "name": "Found",
+              "status": "OK",
+              "code": 200,
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\"id\": 1, \"title\": \"Dune\", \"price\": 9.5, \"isbn\": null, \"author\": {\"id\": 7, \"name\": \"Frank Herbert\"}, \"tags\": [\"novel\"]}"
+            },
+            {
+              "name": "Not found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\"error\": \"not_found\", \"message\": \"No book 99\"}"
+            }
+          ]
+        },
+        {
+          "name": "Create book",
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('201', () => pm.response.to.have.status(201));"]}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{title}}\",\n  \"price\": {{price}},\n  \"authorId\": 7,\n  \"tags\": [\"novel\"]\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/books"
+          },
+          "response": [
+            {
+              "name": "Created",
+              "status": "Created",
+              "code": 201,
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\"id\": 3, \"title\": \"Ulysses\", \"price\": 12.0, \"isbn\": null, \"author\": {\"id\": 7, \"name\": \"Frank Herbert\"}, \"tags\": [\"novel\"]}"
+            }
+          ]
+        },
+        {
+          "name": "Upload cover",
+          "request": {
+            "method": "PUT",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {"key": "cover", "type": "file", "src": "/tmp/cover.png"},
+                {"key": "caption", "value": "Front", "type": "text"}
+              ]
+            },
+            "url": {"raw": "{{baseUrl}}/books/{{bookId}}/cover", "host": ["{{baseUrl}}"], "path": ["books", "{{bookId}}", "cover"]}
+          },
+          "response": []
+        },
+        {
+          "name": "Delete book",
+          "request": {
+            "method": "DELETE",
+            "url": {"raw": "{{baseUrl}}/books/:id", "host": ["{{baseUrl}}"], "path": ["books", ":id"]}
+          },
+          "response": [{"name": "Deleted", "status": "No Content", "code": 204, "header": [], "body": ""}]
+        }
+      ]
+    },
+    {
+      "name": "Loans",
+      "auth": {"type": "apikey", "apikey": [{"key": "key", "value": "X-Library-Key"}, {"key": "value", "value": "{{libraryKey}}"}, {"key": "in", "value": "header"}]},
+      "item": [
+        {
+          "name": "Borrow a book",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "X-Library-Key", "value": "{{libraryKey}}"}],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [{"key": "bookId", "value": "1"}, {"key": "member", "value": "ada"}, {"key": "days", "value": "14"}]
+            },
+            "url": "{{baseUrl}}/loans"
+          },
+          "response": [
+            {
+              "name": "Borrowed",
+              "status": "Created",
+              "code": 201,
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\"loanId\": \"L-1\", \"due\": \"2026-12-16\"}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "request": {
+        "auth": {"type": "noauth"},
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "response": [
+        {"name": "Up", "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "text/plain"}], "body": "ok"}
+      ]
+    }
+  ]
+}

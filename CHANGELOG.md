@@ -2,6 +2,10 @@
 
 This project follows semantic versioning for tagged releases. The v0.1.0 release is an **early functional milestone**, not a claim of complete OpenAPI conformity.
 
+## [Unreleased]
+
+- **New input: Postman collections (v2.1, and v2.0).** `bin/generate-sdk.php` recognises a collection by its `info.schema` and reads it as the OpenAPI 3.1 document it describes (`Parsing\PostmanCollection`), so the audit, repairs, `--strict`, `--inspect` and the emitted SDK are the ones of any contract. Servers come from the URLs and collection variables, folders become tags, `:id` and unset `{{id}}` are path parameters, parameters are typed from their examples, schemas are inferred from saved responses and JSON bodies (no property required; objects with the same properties are one model, named after their resource or property), and collection/folder/request auth maps to bearer, basic, API key or OAuth2 client credentials. Every guess is a `postman_inference` warning. See [docs/POSTMAN.md](docs/POSTMAN.md). Tested with a fixture collection (`tests/PostmanCollectionTest.php`, analysed at PHPStan max in `ci/analyse-generated.sh`) and with Twitter's public API v2 collection (82 requests, generated).
+
 ## [1.15.4] — 2026-11-25
 
 - **Fix: the items of a generated collection and the values of a generated map are typed for static analysis.** A collection extended the runtime's `TypedArray` and said nothing about its items, so iterating one gave `mixed` (`$holiday->name` was an error at PHPStan max in the code of anyone who analysed theirs). Each collection and map now carries `/** @extends \Dmorenof\SdkRuntime\TypedArray<\Ns\DTOs\Item> */` (or `Map<...>`) for a scalar or a class (a list of anything stays generic). PHPDoc only: no change at run time. **Needs runtime 1.14.1** (the version in which `TypedArray` and `Map` are generic): the generated `composer.json` now requires `^1.14.1`, and so does the generator. `ci/analyse-generated.sh` analyses a snippet that reads the items of a collection, which fails if they become `mixed` again.
