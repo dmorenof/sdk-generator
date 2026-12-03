@@ -1,6 +1,6 @@
 # First controlled comparison with OpenAPI Generator
 
-> **Historical.** This page records the first, exploratory comparison (October 2026, synthetic contracts, an early SDK without its own transport). The current measurements, on real contracts and with the full runtime, are in [Everything it can do](../docs/CAPABILITIES.md#8-faster-and-lighter-than-openapi-generator) and the runtime's [Why this runtime](https://github.com/dmorenof/sdk-runtime/blob/main/docs/why.md).
+> **Historical.** This page records the first, exploratory comparison (October 2026, synthetic contracts, an early SDK without its own transport). The current measurements, on real contracts and with the full runtime, are in [Everything it can do](../docs/CAPABILITIES.md#8-faster-and-lighter-than-openapi-generator) and the runtime's [Why this runtime](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/why.md).
 
 Do not infer superior runtime efficiency from shorter source files.
 The benchmark compares **generation only** first.

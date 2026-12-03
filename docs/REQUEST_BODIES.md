@@ -23,7 +23,7 @@ existing executeOperation/executeArguments signatures. New requestBody operation
 metadata is optional and appended to the constructor; previously emitted SDKs
 continue to use their established DTO executor contract.
 
-Stable dependency: `dmorenof/sdk-runtime ^0.28.0`. This does not add text/binary
+Stable dependency: `sdk-generator/sdk-runtime ^0.28.0`. This does not add text/binary
 request bodies, negotiation among incompatible request representations, arbitrary
 JSON Schema composition or general nullable collection-item support. Those limits
 remain in pendientes.md.

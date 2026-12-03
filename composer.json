@@ -1,15 +1,18 @@
 {
-    "name": "dmorenof/sdk-generator",
+    "name": "sdk-generator/sdk-generator",
     "description": "Contract-driven PHP SDK generator, built around a small reusable runtime.",
     "type": "library",
     "license": "MIT",
     "require": {
         "composer-runtime-api": "^2.2",
-        "dmorenof/sdk-runtime": "^1.14.1",
+        "sdk-generator/sdk-runtime": "^1.15.0",
         "ext-intl": "*",
         "friendsofphp/php-cs-fixer": "^3.95",
         "php": "^8.4",
         "symfony/yaml": "^7.2"
+    },
+    "replace": {
+        "dmorenof/sdk-generator": "self.version"
     },
     "autoload": {
         "psr-4": {
@@ -34,7 +37,7 @@
         "api-client",
         "openapi"
     ],
-    "homepage": "https://github.com/dmorenof/sdk-generator",
+    "homepage": "https://github.com/sdk-generator/sdk-generator",
     "authors": [
         {
             "name": "David Moreno Falero",
@@ -42,8 +45,8 @@
         }
     ],
     "support": {
-        "issues": "https://github.com/dmorenof/sdk-generator/issues",
-        "source": "https://github.com/dmorenof/sdk-generator"
+        "issues": "https://github.com/sdk-generator/sdk-generator/issues",
+        "source": "https://github.com/sdk-generator/sdk-generator"
     },
     "require-dev": {
         "guzzlehttp/guzzle": "^7.9",

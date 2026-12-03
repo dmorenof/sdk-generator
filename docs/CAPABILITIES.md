@@ -1,6 +1,6 @@
 # Everything it can do
 
-One page with what **sdk-generator** and **[sdk-runtime](https://github.com/dmorenof/sdk-runtime)** do today, measured where it can be measured, with a link to the detailed page of each area. What it does not do is at the end, said as plainly as the rest.
+One page with what **sdk-generator** and **[sdk-runtime](https://github.com/sdk-generator/sdk-runtime)** do today, measured where it can be measured, with a link to the detailed page of each area. What it does not do is at the end, said as plainly as the rest.
 
 - [In one minute](#in-one-minute)
 - [1. Read any description of an API](#1-read-any-description-of-an-api)
@@ -62,7 +62,7 @@ What a contract describes becomes ordinary PHP 8.4, without getters, setters or 
 | --- | --- |
 | An object schema | A `DTO` with native typed properties (`public ?string $email`), renamed for PHP when the wire name is not a valid identifier |
 | `enum` | A backed `enum` |
-| An array | A typed collection on [TypedArray](https://github.com/dmorenof/TypedArray) (`/** @extends TypedArray<User> */`, so PHPStan knows the items) |
+| An array | A typed collection on [TypedArray](https://github.com/sdk-generator/typed-array) (`/** @extends TypedArray<User> */`, so PHPStan knows the items) |
 | `additionalProperties` | A typed `Map` |
 | `allOf` with one parent | PHP class inheritance; refinements of the parent are merged |
 | `oneOf` / `anyOf` | A union class that counts its branches (exactly one, at least one) and hydrates the matching one; discriminators pick the class directly |
@@ -85,7 +85,7 @@ Validation is about what **you** put into a model, and it happens on the line wh
 - **A call only serializes, and an answer is trusted.** Nothing is checked twice: a request is not validated again when sent, and an answer is read as the API sent it. PHP's own type errors still refuse a value that does not fit, as an `InvalidResponseException` carrying the raw response.
 - **Formats** (`date-time`, `uuid`, `email`, `ipv4`...) are documentation, as JSON Schema says, and are asserted with `--validate-formats`. `int32` is always asserted, since PHP has no 32-bit integer.
 
-Messages say where and why: `Validation maxLength failed at Acme\Accounts\DTOs\NewUser::name (limit 50).` Details: the runtime's [validation guide](https://github.com/dmorenof/sdk-runtime/blob/main/docs/validation.md) and [formats](https://github.com/dmorenof/sdk-runtime/blob/main/docs/FORMATS.md); this repository's [schema rules](SCHEMA_RULES.md).
+Messages say where and why: `Validation maxLength failed at Acme\Accounts\DTOs\NewUser::name (limit 50).` Details: the runtime's [validation guide](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/validation.md) and [formats](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/FORMATS.md); this repository's [schema rules](SCHEMA_RULES.md).
 
 ## 4. Everything an HTTP call needs
 
@@ -98,8 +98,8 @@ Messages say where and why: `Validation maxLength failed at Acme\Accounts\DTOs\N
 | Empty, omitted, `null` | Three different things on the wire, kept apart | [Empty values](EMPTY_VALUES.md) |
 | Responses | Exact, range (`4XX`) and `default` status selection; several media types per status; headers; bodies with no content | [Responses](RESPONSES.md) |
 | Files and streams | Downloads as PSR-7 streams, never loaded whole into memory; raw CSV/XML/text kept as bytes | [Downloads](DOWNLOADS.md), [Raw media](RAW_MEDIA.md) |
-| Transport | Guzzle by default, any PSR-18 client, or your own; middleware; compression; tests without a network | [Transport](https://github.com/dmorenof/sdk-runtime/blob/main/docs/transport.md) |
-| Policies | Timeouts (30 s by default), retries honouring `Retry-After`, redirects with a browser's safeguards, proxies: one `Configuration`, all opt-in | [Transport](https://github.com/dmorenof/sdk-runtime/blob/main/docs/transport.md) |
+| Transport | Guzzle by default, any PSR-18 client, or your own; middleware; compression; tests without a network | [Transport](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/transport.md) |
+| Policies | Timeouts (30 s by default), retries honouring `Retry-After`, redirects with a browser's safeguards, proxies: one `Configuration`, all opt-in | [Transport](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/transport.md) |
 | Servers | Several named servers (live, sandbox), server variables, an operation on another server | [Server routes](SERVER_ROUTES.md) |
 
 ## 5. Authentication
@@ -111,7 +111,7 @@ Declared once by the contract, chosen per operation, with alternatives (OR) and 
 - **OpenID Connect**: discovery (`Client::openIdDiscovery()`) and ID token validation.
 - **Mutual TLS**: a client certificate presented in the handshake of the operations that require it.
 
-OpenAPI Generator's PHP client gives you `setAccessToken($token)`; obtaining and renewing the token is your code. Details: [Authentication](https://github.com/dmorenof/sdk-runtime/blob/main/docs/authentication.md).
+OpenAPI Generator's PHP client gives you `setAccessToken($token)`; obtaining and renewing the token is your code. Details: [Authentication](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/authentication.md).
 
 ## 6. Contracts as they are published
 
@@ -126,7 +126,7 @@ Nothing unsupported is silently ignored: it is refused with a message that names
 
 ## 7. The runtime without a specification
 
-The runtime is a library, not only the base of generated code. For an API with no contract (a payment gateway, an internal service) you write a client class, a few operation arrays and your models, and get the transport, authentication, retries, typed models, validation and errors for free. [redsys-sdk](https://github.com/dmorenof/redsys-sdk) is written this way, with Redsys's HMAC signature around two operations. Recipe: [Writing an API client by hand](https://github.com/dmorenof/sdk-runtime/blob/main/docs/writing-an-sdk-by-hand.md).
+The runtime is a library, not only the base of generated code. For an API with no contract (a payment gateway, an internal service) you write a client class, a few operation arrays and your models, and get the transport, authentication, retries, typed models, validation and errors for free. [redsys-sdk](https://github.com/sdk-generator/redsys-sdk) is written this way, with Redsys's HMAC signature around two operations. Recipe: [Writing an API client by hand](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/writing-an-sdk-by-hand.md).
 
 When there is no contract but there is traffic, there is a third way: save the calls as a HAR from the browser, or the requests as a Postman collection, and generate (section 1).
 
@@ -146,7 +146,7 @@ The same published contract, generated by this tool and by **OpenAPI Generator 7
 
 Why: the engine lives once in the runtime instead of being copied into every SDK; a value is checked once, where it enters a model; each model hydrates inline from a `match` written for it; and only the classes a call uses are loaded.
 
-**Where it is not better.** The first call in a fresh process is about **1.25× slower** (3.83 ms against 3.07 ms; 1.24× with OPcache's file cache; the whole process 1.13×), because more files are compiled (36 against 26); `opcache.preload` brings it down to about 0.75 ms. The runtime is paid once, so a single very small API installs more (met.no alone). It needs PHP 8.4, and it covers less of OpenAPI. Method and every table: [Why this runtime](https://github.com/dmorenof/sdk-runtime/blob/main/docs/why.md), [audit](https://github.com/dmorenof/sdk-runtime/blob/main/docs/AUDIT.md).
+**Where it is not better.** The first call in a fresh process is about **1.25× slower** (3.83 ms against 3.07 ms; 1.24× with OPcache's file cache; the whole process 1.13×), because more files are compiled (36 against 26); `opcache.preload` brings it down to about 0.75 ms. The runtime is paid once, so a single very small API installs more (met.no alone). It needs PHP 8.4, and it covers less of OpenAPI. Method and every table: [Why this runtime](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/why.md), [audit](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/AUDIT.md).
 
 **Against the commercial generators.** Fern, Speakeasy and APIMatic, with what was measured (Fern and OpenAPI Generator on the same contract) and what comes from their documentation, including where they win: [Comparison with Fern, Speakeasy and APIMatic](COMPARISON.md).
 
@@ -156,26 +156,26 @@ Each of these is generated from the API's contract as published (or, where none 
 
 | SDK | Operations | Source |
 | --- | ---: | --- |
-| [infobip-sdk](https://github.com/dmorenof/infobip-sdk) | 1,004 | Published OpenAPI: SMS, WhatsApp, voice, email, RCS... |
-| [stripe-sdk](https://github.com/dmorenof/stripe-sdk) | 612 | Published OpenAPI 3.0: 611 nested form bodies, 13,564 files |
-| [sendgrid-sdk](https://github.com/dmorenof/sendgrid-sdk) | 391 | 46 published OpenAPI 3.1 documents merged into one |
-| [marketo-sdk](https://github.com/dmorenof/marketo-sdk) | 381 | Published Swagger 2.0, four APIs |
-| [mailjet-sdk](https://github.com/dmorenof/mailjet-sdk) | 151 | Published OpenAPI 3.1 |
-| [gocardless-sdk](https://github.com/dmorenof/gocardless-sdk) | 138 | Published OpenAPI 3.0 |
-| [sendbird-sdk](https://github.com/dmorenof/sendbird-sdk) | 92 | Published OpenAPI, with its defects repaired |
-| [deepl-sdk](https://github.com/dmorenof/deepl-sdk) | 66 | Published OpenAPI |
-| [casafari-sdk](https://github.com/dmorenof/casafari-sdk) | 46 | Published OpenAPI 3.1 |
-| [neutrinoapi-sdk](https://github.com/dmorenof/neutrinoapi-sdk) | 27 | Published OpenAPI |
-| [floorfy-sdk](https://github.com/dmorenof/floorfy-sdk) | 26 | Reconstructed from its documentation |
-| [aplazame-sdk](https://github.com/dmorenof/aplazame-sdk) | 23 | Reconstructed from its documentation |
-| [uda-sdk](https://github.com/dmorenof/uda-sdk) | 17 | Published OpenAPI, 24 undeclared placeholders repaired |
-| [catastro-sdk](https://github.com/dmorenof/catastro-sdk) | 16 | Written from the service's documentation, tested against the live service |
-| [trustpilot-sdk](https://github.com/dmorenof/trustpilot-sdk) | 11 | OpenAPI 3.2 |
-| [spaceflight-news-sdk](https://github.com/dmorenof/spaceflight-news-sdk) | 7 | Published OpenAPI, no key |
-| [nager-date-sdk](https://github.com/dmorenof/nager-date-sdk) | 6 | Published OpenAPI, no key |
-| [frankfurter-sdk](https://github.com/dmorenof/frankfurter-sdk) | 5 | Published OpenAPI 3.1, no key |
-| [restb-sdk](https://github.com/dmorenof/restb-sdk) | 4 | Reconstructed from its public SDK |
-| [redsys-sdk](https://github.com/dmorenof/redsys-sdk) | 4 + signing | The runtime by hand (section 7) |
+| [infobip-sdk](https://github.com/sdk-generator/infobip-sdk) | 1,004 | Published OpenAPI: SMS, WhatsApp, voice, email, RCS... |
+| [stripe-sdk](https://github.com/sdk-generator/stripe-sdk) | 612 | Published OpenAPI 3.0: 611 nested form bodies, 13,564 files |
+| [sendgrid-sdk](https://github.com/sdk-generator/sendgrid-sdk) | 391 | 46 published OpenAPI 3.1 documents merged into one |
+| [marketo-sdk](https://github.com/sdk-generator/marketo-sdk) | 381 | Published Swagger 2.0, four APIs |
+| [mailjet-sdk](https://github.com/sdk-generator/mailjet-sdk) | 151 | Published OpenAPI 3.1 |
+| [gocardless-sdk](https://github.com/sdk-generator/gocardless-sdk) | 138 | Published OpenAPI 3.0 |
+| [sendbird-sdk](https://github.com/sdk-generator/sendbird-sdk) | 92 | Published OpenAPI, with its defects repaired |
+| [deepl-sdk](https://github.com/sdk-generator/deepl-sdk) | 66 | Published OpenAPI |
+| [casafari-sdk](https://github.com/sdk-generator/casafari-sdk) | 46 | Published OpenAPI 3.1 |
+| [neutrinoapi-sdk](https://github.com/sdk-generator/neutrinoapi-sdk) | 27 | Published OpenAPI |
+| [floorfy-sdk](https://github.com/sdk-generator/floorfy-sdk) | 26 | Reconstructed from its documentation |
+| [aplazame-sdk](https://github.com/sdk-generator/aplazame-sdk) | 23 | Reconstructed from its documentation |
+| [uda-sdk](https://github.com/sdk-generator/uda-sdk) | 17 | Published OpenAPI, 24 undeclared placeholders repaired |
+| [catastro-sdk](https://github.com/sdk-generator/catastro-sdk) | 16 | Written from the service's documentation, tested against the live service |
+| [trustpilot-sdk](https://github.com/sdk-generator/trustpilot-sdk) | 11 | OpenAPI 3.2 |
+| [spaceflight-news-sdk](https://github.com/sdk-generator/spaceflight-news-sdk) | 7 | Published OpenAPI, no key |
+| [nager-date-sdk](https://github.com/sdk-generator/nager-date-sdk) | 6 | Published OpenAPI, no key |
+| [frankfurter-sdk](https://github.com/sdk-generator/frankfurter-sdk) | 5 | Published OpenAPI 3.1, no key |
+| [restb-sdk](https://github.com/sdk-generator/restb-sdk) | 4 | Reconstructed from its public SDK |
+| [redsys-sdk](https://github.com/sdk-generator/redsys-sdk) | 4 + signing | The runtime by hand (section 7) |
 
 Besides these, CI generates SDKs from the unmodified contracts of Swagger Petstore (v2 and v3), Frankfurter and httpbin and calls the real servers, and benchmarks PokeAPI, Wikimedia and met.no. Every API added found something to fix, and each fix is a regression test.
 

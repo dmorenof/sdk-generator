@@ -134,6 +134,6 @@ runtime for two public GET endpoints and one public POST endpoint. Casafari gene
 operations are tested offline, without credentials. Wider OpenAPI dialect
 coverage remains governed by docs/SUPPORTED_SCOPE.md.
 
-Generated SDKs depend on the stable `dmorenof/sdk-runtime` constraint
+Generated SDKs depend on the stable `sdk-generator/sdk-runtime` constraint
 `^0.3.1`, published after the directional DTO consolidation.
 Run a real authenticated Casafari smoke before migrating production consumers.

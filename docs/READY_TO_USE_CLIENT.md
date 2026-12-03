@@ -1,6 +1,6 @@
 # Configuring a generated PHP SDK (0.2.0 development)
 
-The generator emits instantiable typed DTOs, typed inputs and responses, and two ways of calling HTTP operations. Both use the same shared transport, serialization, validation, security and middleware implementation from `dmorenof/sdk-runtime ^0.3`.
+The generator emits instantiable typed DTOs, typed inputs and responses, and two ways of calling HTTP operations. Both use the same shared transport, serialization, validation, security and middleware implementation from `sdk-generator/sdk-runtime ^0.3`.
 
 ## Static operations — one current connection per PHP execution context
 

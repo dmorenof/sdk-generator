@@ -42,9 +42,9 @@ jobs:
       - name: Use the runtime of a branch, when asked
         if: env.SDK_RUNTIME_REF != ''
         run: |
-          composer config --working-dir=live-results/petstore3-sdk repositories.runtime vcs https://github.com/dmorenof/sdk-runtime
+          composer config --working-dir=live-results/petstore3-sdk repositories.runtime vcs https://github.com/sdk-generator/sdk-runtime
           composer config --working-dir=live-results/petstore3-sdk minimum-stability dev
-          composer require --working-dir=live-results/petstore3-sdk "dmorenof/sdk-runtime:dev-$SDK_RUNTIME_REF as 1.99.0" --no-update --no-interaction --quiet
+          composer require --working-dir=live-results/petstore3-sdk "sdk-generator/sdk-runtime:dev-$SDK_RUNTIME_REF as 1.99.0" --no-update --no-interaction --quiet
       - run: composer install --working-dir=live-results/petstore3-sdk --no-interaction --prefer-dist --no-progress
       - name: Analyse the generated code at PHPStan max
         run: vendor/bin/phpstan analyse live-results/petstore3-sdk/src --level=max --autoload-file=live-results/petstore3-sdk/vendor/autoload.php --no-progress --memory-limit=2G
@@ -81,9 +81,9 @@ jobs:
       - name: Use the runtime of a branch, when asked
         if: env.SDK_RUNTIME_REF != ''
         run: |
-          composer config --working-dir=live-results/petstore2-sdk repositories.runtime vcs https://github.com/dmorenof/sdk-runtime
+          composer config --working-dir=live-results/petstore2-sdk repositories.runtime vcs https://github.com/sdk-generator/sdk-runtime
           composer config --working-dir=live-results/petstore2-sdk minimum-stability dev
-          composer require --working-dir=live-results/petstore2-sdk "dmorenof/sdk-runtime:dev-$SDK_RUNTIME_REF as 1.99.0" --no-update --no-interaction --quiet
+          composer require --working-dir=live-results/petstore2-sdk "sdk-generator/sdk-runtime:dev-$SDK_RUNTIME_REF as 1.99.0" --no-update --no-interaction --quiet
       - run: composer install --working-dir=live-results/petstore2-sdk --no-interaction --prefer-dist --no-progress
       - name: Analyse the generated code at PHPStan max
         run: vendor/bin/phpstan analyse live-results/petstore2-sdk/src --level=max --autoload-file=live-results/petstore2-sdk/vendor/autoload.php --no-progress --memory-limit=2G
@@ -120,9 +120,9 @@ jobs:
       - name: Use the runtime of a branch, when asked
         if: env.SDK_RUNTIME_REF != ''
         run: |
-          composer config --working-dir=live-results/httpbin-sdk repositories.runtime vcs https://github.com/dmorenof/sdk-runtime
+          composer config --working-dir=live-results/httpbin-sdk repositories.runtime vcs https://github.com/sdk-generator/sdk-runtime
           composer config --working-dir=live-results/httpbin-sdk minimum-stability dev
-          composer require --working-dir=live-results/httpbin-sdk "dmorenof/sdk-runtime:dev-$SDK_RUNTIME_REF as 1.99.0" --no-update --no-interaction --quiet
+          composer require --working-dir=live-results/httpbin-sdk "sdk-generator/sdk-runtime:dev-$SDK_RUNTIME_REF as 1.99.0" --no-update --no-interaction --quiet
       - run: composer install --working-dir=live-results/httpbin-sdk --no-interaction --prefer-dist --no-progress
       - name: Analyse the generated code at PHPStan max
         run: vendor/bin/phpstan analyse live-results/httpbin-sdk/src --level=max --autoload-file=live-results/httpbin-sdk/vendor/autoload.php --no-progress --memory-limit=2G
@@ -159,9 +159,9 @@ jobs:
       - name: Use the runtime of a branch, when asked
         if: env.SDK_RUNTIME_REF != ''
         run: |
-          composer config --working-dir=live-results/frankfurter-sdk repositories.runtime vcs https://github.com/dmorenof/sdk-runtime
+          composer config --working-dir=live-results/frankfurter-sdk repositories.runtime vcs https://github.com/sdk-generator/sdk-runtime
           composer config --working-dir=live-results/frankfurter-sdk minimum-stability dev
-          composer require --working-dir=live-results/frankfurter-sdk "dmorenof/sdk-runtime:dev-$SDK_RUNTIME_REF as 1.99.0" --no-update --no-interaction --quiet
+          composer require --working-dir=live-results/frankfurter-sdk "sdk-generator/sdk-runtime:dev-$SDK_RUNTIME_REF as 1.99.0" --no-update --no-interaction --quiet
       - run: composer install --working-dir=live-results/frankfurter-sdk --no-interaction --prefer-dist --no-progress
       - name: Analyse the generated code at PHPStan max
         run: vendor/bin/phpstan analyse live-results/frankfurter-sdk/src --level=max --autoload-file=live-results/frankfurter-sdk/vendor/autoload.php --no-progress --memory-limit=2G

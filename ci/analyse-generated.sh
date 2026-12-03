@@ -18,9 +18,9 @@ smoke() {
 # Packagist, so a generator change can be proven against a runtime that is not published yet.
 use_runtime_branch() {
   [[ -n "${SDK_RUNTIME_REF:-}" ]] || return 0
-  composer config --working-dir="$1" repositories.runtime vcs https://github.com/dmorenof/sdk-runtime
+  composer config --working-dir="$1" repositories.runtime vcs https://github.com/sdk-generator/sdk-runtime
   composer config --working-dir="$1" minimum-stability dev
-  composer require --working-dir="$1" "dmorenof/sdk-runtime:dev-$SDK_RUNTIME_REF as ${SDK_RUNTIME_ALIAS:-1.9.9}" --no-update --no-interaction --quiet
+  composer require --working-dir="$1" "sdk-generator/sdk-runtime:dev-$SDK_RUNTIME_REF as ${SDK_RUNTIME_ALIAS:-1.9.9}" --no-update --no-interaction --quiet
 }
 
 analyse() {
