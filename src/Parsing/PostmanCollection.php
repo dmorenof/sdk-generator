@@ -404,6 +404,15 @@ final class PostmanCollection
             if (str_starts_with($segment, ':') && strlen($segment) > 1) {
                 $segment = '{' . substr($segment, 1) . '}';
             }
+            // `*id*` is how some collections (Mollie's) mark a value to fill in: a parameter.
+            if (preg_match('/^\*([A-Za-z_][A-Za-z0-9_]*)\*$/', $segment, $star) === 1) {
+                $segment = '{' . $star[1] . '}';
+            }
+            // A pasted identifier with a type prefix (`tr_8bVBhk2qs4`, `cst_tKt44u85MM`) after a word is a parameter too.
+            if ($written !== [] && preg_match('/^[A-Za-z][A-Za-z_-]*$/', $written[array_key_last($written)]) === 1
+                && preg_match('/^[a-z]{1,8}_[A-Za-z0-9]{6,}$/', $segment) === 1 && preg_match('/[0-9]/', $segment) === 1) {
+                $segment = '{' . lcfirst(str_replace(' ', '', ucwords((string) preg_replace('/[^A-Za-z]+/', ' ', self::singular($written[array_key_last($written)]))))) . 'Id}';
+            }
             // A number, or a list of numbers (`/location/3,21`, `/character/[1,2,3]`), after a word is an identifier of
             // what the word names: a parameter `{locationId}`, an integer or a list of them.
             // Only where the collection also asks for several at once: elsewhere a number (`/status/404`) is part of the path.
