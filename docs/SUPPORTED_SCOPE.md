@@ -6,6 +6,8 @@
 
 - Media type ranges (`*/*`, `application/*`, `text/*`) that are a body's only representation are read as the concrete media type they cover ([MIME_MEDIA.md](MIME_MEDIA.md)).
 - Postman collections v2.1/v2.0 (with an optional exported environment) are converted to an OpenAPI 3.1 document before normalization, with the inferences listed in [POSTMAN.md](POSTMAN.md) reported as `postman_inference` warnings.
+- RAML 1.0/0.8 documents (with `!include`, libraries, traits, resource types, extensions and overlays) are converted to an OpenAPI 3.1 document before normalization, with what has no equivalent listed in [RAML.md](RAML.md) reported as `raml_conversion` warnings.
+- HTTP Archives (HAR 1.2) are read as the Postman collection their API calls make, with the inferences listed in [HAR.md](HAR.md) reported as `har_inference` warnings.
 - Swagger 2.0, OpenAPI 3.0.x and 3.1.x use the same normalization/emission path for the tested JSON/YAML subset. Strict inspection rejects known unsupported execution and does not silently enable it.
 - Canonical local scalar/object/enum/map/array/composition aliases, recursive object graphs, JSON Pointer URI/~0/~1 schema decoding and explicit opt-in local file bundles are supported. Alias components reuse canonical types without extra wrappers; pure cycles, missing targets and excessive chain depth fail.
 - Compatible single-parent object allOf uses PHP inheritance. Discriminators select classes independently of validity. Existing composition wrappers validate the original JSON snapshot and count every branch: oneOf requires exactly one match, anyOf at least one. Equivalent aliases do not hide ambiguity.

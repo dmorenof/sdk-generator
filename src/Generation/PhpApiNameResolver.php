@@ -16,6 +16,9 @@ final class PhpApiNameResolver
             throw new InvalidArgumentException("Cannot derive PHP SDK namespace from title: $title");
         }
         $name = implode('', array_map(static fn (string $word): string => ucfirst(strtolower($word)), $words));
+        if (preg_match('/^[0-9]/', $name) === 1) {
+            $name = 'Api' . $name; // a title that starts with a number (`22`, `3D Secure`)
+        }
         if (in_array(strtolower($name), ['class','interface','trait','enum','namespace','abstract','final',
             'readonly','string','int','float','bool','void','object','mixed','never','null','false','true'], true)) {
             throw new InvalidArgumentException("Reserved PHP SDK namespace from title: $title");
@@ -25,7 +28,8 @@ final class PhpApiNameResolver
 
     public static function sdkClassFromTitle(string $title): string
     {
-        $name = PhpNameTransliterator::pascal($title, 'SDK class');
+        $latin = PhpNameTransliterator::latin($title);
+        $name = PhpNameTransliterator::pascal(preg_match('/^[^A-Za-z]*[0-9]/', $latin) === 1 && preg_match('/^[^A-Za-z0-9]*[A-Za-z]/', $latin) !== 1 ? 'Api ' . $title : $title, 'SDK class');
         return str_ends_with(strtoupper($name), 'SDK') ? $name : $name . 'SDK';
     }
 }

@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-03/schema#",
+  "type": "object",
+  "properties": {
+    "stars": { "type": "integer", "minimum": 1, "maximum": 5, "required": true },
+    "text": { "type": "string" },
+    "reviewer": { "$ref": "#/definitions/reviewer" }
+  },
+  "definitions": {
+    "reviewer": {
+      "type": "object",
+      "properties": { "name": { "type": "string", "required": true } }
+    }
+  }
+}
