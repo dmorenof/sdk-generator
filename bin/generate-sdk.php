@@ -16,6 +16,7 @@ $validateFormats = false;
 $skipUnsupported = false;
 $server = null;
 $referenceRoot = null;
+$postmanEnvironment = null;
 foreach (array_slice($argv, 1) as $argument) {
     if (in_array($argument, ['--inspect', '--dry-run'], true)) {
         $inspect = true;
@@ -29,6 +30,8 @@ foreach (array_slice($argv, 1) as $argument) {
         $resolveLocal = true;
     } elseif (str_starts_with($argument, '--server=')) {
         $server = substr($argument, strlen('--server='));
+    } elseif (str_starts_with($argument, '--postman-environment=')) {
+        $postmanEnvironment = substr($argument, strlen('--postman-environment='));
     } elseif (str_starts_with($argument, '--reference-root=')) {
         $referenceRoot = substr($argument, strlen('--reference-root='));
     } else {
@@ -41,7 +44,8 @@ if (($referenceRoot !== null && !$resolveLocal) || ($inspect && count($arguments
         . "       Add --server=https://host[:port] for a document that does not name its server (Swagger without host, OpenAPI without servers).\n"
         . "       Add --skip-unsupported to leave out, and list, the operations this generator cannot execute instead of refusing the whole API.\n"
         . "       Add --validate-formats to assert declared string/integer formats (date-time, uuid, email, ...) at runtime.\n"
-        . "       Add --resolve-local-references [--reference-root=directory] for confined local JSON/YAML files.\n");
+        . "       Add --resolve-local-references [--reference-root=directory] for confined local JSON/YAML files.\n"
+        . "       Add --postman-environment=env.json to resolve a Postman collection's variables with an exported environment.\n");
     exit(2);
 }
 $input = $arguments[0];
@@ -79,10 +83,24 @@ try {
     if ($bundle === null && $format === 'json') {
         $decoded = json_decode($source, true);
         if (\Dmorenof\SdkGenerator\Parsing\PostmanCollection::matches($decoded)) {
+            $environment = null;
+            if ($postmanEnvironment !== null) {
+                $environmentSource = is_file($postmanEnvironment) && is_readable($postmanEnvironment) ? file_get_contents($postmanEnvironment) : false;
+                if ($environmentSource === false) {
+                    throw new RuntimeException("Postman environment is missing or unreadable: $postmanEnvironment");
+                }
+                $environment = json_decode($environmentSource, true, 512, JSON_THROW_ON_ERROR);
+                if (!is_array($environment)) {
+                    throw new RuntimeException("Not a Postman environment: $postmanEnvironment");
+                }
+            }
             $postman = new \Dmorenof\SdkGenerator\Parsing\PostmanCollection();
-            $source = json_encode($postman->toOpenApi($decoded), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+            $source = json_encode($postman->toOpenApi($decoded, $environment), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
             $postmanNotes = $postman->notes();
         }
+    }
+    if ($postmanEnvironment !== null && !isset($postman)) {
+        throw new RuntimeException('--postman-environment applies only to a Postman collection.');
     }
     $inspector = new \Dmorenof\SdkGenerator\Diagnostics\DocumentInspector();
     $report = $bundle === null ? $inspector->inspect($source, $format, $input) : $inspector->inspectBundle($bundle);

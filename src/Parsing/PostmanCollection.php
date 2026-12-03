@@ -20,6 +20,9 @@ use InvalidArgumentException;
 final class PostmanCollection
 {
     /** Headers a request carries for its body, its answer or its credentials: not parameters. */
+    /** Property names through which APIs wrap their payload in an envelope. */
+    private const array ENVELOPE_KEYS = ['data', 'result', 'results', 'items', 'payload', 'response', 'record', 'records', 'content', 'body', 'value', 'values', 'entries', 'rows'];
+
     private const array MANAGED_HEADERS = ['content-type', 'accept', 'authorization', 'content-length', 'host', 'user-agent', 'cookie'];
 
     /** @var array<string, string> */
@@ -53,6 +56,26 @@ final class PostmanCollection
     }
 
     /**
+     * The enabled values of a Postman environment or globals export (`{"values": [{"key", "value", "enabled"}]}`).
+     * @param array<string, mixed> $environment
+     * @return array<string, string>
+     */
+    public static function environmentValues(array $environment): array
+    {
+        if (!is_array($environment['values'] ?? null) || !array_is_list($environment['values'])) {
+            throw new InvalidArgumentException('Not a Postman environment: it has no `values` list.');
+        }
+        $values = [];
+        foreach ($environment['values'] as $variable) {
+            if (!is_array($variable) || !is_string($variable['key'] ?? null) || $variable['key'] === '' || ($variable['enabled'] ?? true) === false) {
+                continue;
+            }
+            $values[$variable['key']] = is_scalar($variable['value'] ?? null) ? (string) $variable['value'] : '';
+        }
+        return $values;
+    }
+
+    /**
      * What the conversion had to infer or leave out, one sentence each.
      * @return list<string>
      */
@@ -63,9 +86,11 @@ final class PostmanCollection
 
     /**
      * @param array<string, mixed> $collection the collection decoded as associative arrays
+     * @param array<string, mixed>|null $environment a Postman environment (or globals) export: its enabled values fill and
+     *        override the collection's variables, as they do when Postman runs the collection with that environment
      * @return array<string, mixed> an OpenAPI 3.1 document
      */
-    public function toOpenApi(array $collection): array
+    public function toOpenApi(array $collection, ?array $environment = null): array
     {
         if (!self::matches($collection)) {
             throw new InvalidArgumentException('Not a Postman collection: info.schema does not name a schema.getpostman.com schema.');
@@ -87,6 +112,14 @@ final class PostmanCollection
         foreach ($collection['variable'] ?? [] as $variable) {
             if (is_array($variable) && is_string($variable['key'] ?? null) && !($variable['disabled'] ?? false)) {
                 $this->variables[$variable['key']] = is_scalar($variable['value'] ?? null) ? (string) $variable['value'] : '';
+            }
+        }
+        if ($environment !== null) {
+            // A variable the environment leaves empty keeps the collection's value, so the server can still be resolved.
+            foreach (self::environmentValues($environment) as $key => $value) {
+                if ($value !== '' || !isset($this->variables[$key])) {
+                    $this->variables[$key] = $value;
+                }
             }
         }
         $title = trim((string) ($collection['info']['name'] ?? ''));
@@ -626,8 +659,8 @@ final class PostmanCollection
     private function walkBodies(callable $visit): void
     {
         foreach ($this->paths as $path => $operations) {
-            $segments = array_values(array_filter(explode('/', $path), static fn (string $part): bool => $part !== '' && !str_contains($part, '{')));
-            $resource = self::singular(\Dmorenof\SdkGenerator\Generation\PhpNameTransliterator::pascal(end($segments) ?: 'Resource'));
+            $segments = array_values(array_filter(explode('/', $path), static fn (string $part): bool => $part !== '' && !str_contains($part, '{') && !ctype_digit($part)));
+            $resource = self::singular(self::pascal(end($segments) ?: 'Resource', 'Resource'));
             foreach ($operations as $method => $operation) {
                 foreach ($operation['requestBody']['content'] ?? [] as $media => $content) {
                     if (!in_array($media, ['application/x-www-form-urlencoded', 'multipart/form-data'], true)) {
@@ -678,7 +711,34 @@ final class PostmanCollection
         }
         $keys = array_map('strval', array_keys($schema['properties']));
         sort($keys);
+        // An envelope (`{"data": {...}, "meta": {...}}`) is told apart by what it wraps: the envelope of a book and the one
+        // of a loan are two classes, not one whose `data` mixes the fields of both.
+        $payload = self::payloadKey($schema);
+        if ($payload !== null) {
+            $wrapped = $schema['properties'][$payload];
+            $list = is_array($wrapped) && isset($wrapped['items']);
+            $keys[] = '<' . self::signature($list ? $wrapped['items'] : $wrapped) . ($list ? '>[]' : '>');
+        }
         return implode("\n", $keys);
+    }
+
+    /**
+     * The property through which an envelope carries its payload: one of the names APIs use for it (`data`, `result`,
+     * `items`, ...) holding an object, or a list of objects, with properties of its own. Null when the object is no envelope.
+     * @param array<string, mixed> $schema
+     */
+    private static function payloadKey(array $schema): ?string
+    {
+        foreach ($schema['properties'] as $key => $property) {
+            if (!in_array(strtolower((string) $key), self::ENVELOPE_KEYS, true) || !is_array($property)) {
+                continue;
+            }
+            $wrapped = isset($property['items']) && is_array($property['items']) ? $property['items'] : $property;
+            if (is_array($wrapped['properties'] ?? null) && $wrapped['properties'] !== []) {
+                return (string) $key;
+            }
+        }
+        return null;
     }
 
     /** @param array<string, mixed>|\stdClass $schema */
@@ -694,8 +754,18 @@ final class PostmanCollection
         if ($signature === null) {
             return;
         }
+        // What an envelope wraps is named as the envelope would be (`/books/{id}` answering `{"data": {...}}` gives `Book`), and
+        // the envelope after it (`BookEnvelope`, or `BookListEnvelope` when it wraps a list), instead of every payload being a `Data`, `Data2`, ...
+        $payload = self::payloadKey($schema);
         foreach ($schema['properties'] as $key => $property) {
-            $this->observe($property, self::singular(\Dmorenof\SdkGenerator\Generation\PhpNameTransliterator::pascal((string) $key)), 1);
+            if ((string) $key === $payload) {
+                $this->observe($property, $name, $weight);
+                continue;
+            }
+            $this->observe($property, self::singular(self::pascal((string) $key, 'Item')), 1);
+        }
+        if ($payload !== null) {
+            $name .= isset($schema['properties'][$payload]['items']) ? 'ListEnvelope' : 'Envelope';
         }
         $this->shapes[$signature]['members'][] = $schema;
         $this->shapes[$signature]['names'][$name] = ($this->shapes[$signature]['names'][$name] ?? 0) + $weight;
@@ -723,6 +793,17 @@ final class PostmanCollection
             $schema['properties'] = array_map(fn (array|\stdClass $property): array|\stdClass => $this->share($property), $schema['properties']);
         }
         return $schema;
+    }
+
+    /**
+     * A PascalCase name hint for a schema, from a path segment or a property key that may be numeric (`/status/404`,
+     * `{"2024": ...}`) or have no letters at all: those get the prefix, since a PHP name cannot start with a digit.
+     */
+    private static function pascal(string $source, string $prefix): string
+    {
+        $words = preg_split('/[^A-Za-z0-9]+/', \Dmorenof\SdkGenerator\Generation\PhpNameTransliterator::latin($source), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $name = implode('', array_map('ucfirst', $words));
+        return preg_match('/^[A-Za-z]/', $name) === 1 ? $name : $prefix . $name;
     }
 
     private static function singular(string $word): string
