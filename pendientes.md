@@ -1,6 +1,6 @@
 # Pendientes — sdk-generator
 
-> **Estado (2026-11-25):** publicada la **1.15.4** (los elementos de las colecciones y mapas generados tienen tipo para el análisis estático; exige el runtime 1.14.1). Antes la **1.15.3** (corrige `components.pathItems` en OpenAPI 3.2; las reparaciones del documento pasan por una sola clase, sin cambiar el código generado; pruebas por dialecto; a la par del runtime 1.14.0). Antes la **1.15.2** (formato del código generado sobre la 1.15.1: arrays indentados y sin líneas en blanco dentro de llaves; la 1.15.1 arregló rutas demasiado largas en Stripe) (cobertura de especificaciones reales: formularios anidados, modo de reparación con aviso, Stripe, uDA, Sendbird, DeepL y otras 10 integraciones; a la par del runtime 1.13.0). La 1.14.0 fue la anterior (hooks en las clases de parámetros, clases de error compartidas).
+> **Estado (2026-12-03):** publicada la **1.17.0** (RAML 1.0/0.8 y capturas HAR como entrada; Postman con fichero de entorno y sobres con nombre; rangos de tipos de medio como `*/*`). Antes la **1.16.0** (colecciones Postman) y la **1.15.4** (los elementos de las colecciones y mapas generados tienen tipo para el análisis estático; exige el runtime 1.14.1). Antes la **1.15.3** (corrige `components.pathItems` en OpenAPI 3.2; las reparaciones del documento pasan por una sola clase, sin cambiar el código generado; pruebas por dialecto; a la par del runtime 1.14.0). Antes la **1.15.2** (formato del código generado sobre la 1.15.1: arrays indentados y sin líneas en blanco dentro de llaves; la 1.15.1 arregló rutas demasiado largas en Stripe) (cobertura de especificaciones reales: formularios anidados, modo de reparación con aviso, Stripe, uDA, Sendbird, DeepL y otras 10 integraciones; a la par del runtime 1.13.0). La 1.14.0 fue la anterior (hooks en las clases de parámetros, clases de error compartidas).
 >
 > **Qué es este fichero:** lo que **falta**. Lo hecho y publicado está en [CHANGELOG.md](CHANGELOG.md); lo soportado, en [docs/SUPPORTED_SCOPE.md](docs/SUPPORTED_SCOPE.md). La auditoría larga de noviembre, ya desfasada, se conserva como [archivo histórico](docs/HISTORICO_AUDITORIA_PENDIENTES.md).
 
@@ -31,7 +31,7 @@ Y lo que se sabe de la última sesión:
 
 ## Otros formatos de entrada
 
-Objetivo del proyecto: leer todo tipo de especificaciones. Hoy: Swagger 2.0, OpenAPI 3.0/3.1/3.2, **colecciones Postman v2.1/v2.0** (1.16.0, [docs/POSTMAN.md](docs/POSTMAN.md)) y, sin publicar todavía, **RAML 1.0/0.8** ([docs/RAML.md](docs/RAML.md)) y **capturas HAR** ([docs/HAR.md](docs/HAR.md)).
+Objetivo del proyecto: leer todo tipo de especificaciones. Hoy: Swagger 2.0, OpenAPI 3.0/3.1/3.2, **colecciones Postman v2.1/v2.0** (1.16.0, [docs/POSTMAN.md](docs/POSTMAN.md)) y, desde la 1.17.0, **RAML 1.0/0.8** ([docs/RAML.md](docs/RAML.md)) y **capturas HAR** ([docs/HAR.md](docs/HAR.md)).
 
 Orden propuesto para los siguientes (2026-12-03), por uso real y por lo que el runtime ya sabe hacer:
 1. **WSDL/SOAP**: lo usan muchas APIs españolas y de empresa (Catastro y Redsys tienen servicios SOAP). Exige trabajo en el runtime: sobre SOAP 1.1/1.2, XML ↔ DTO, faults como errores tipados.
@@ -41,8 +41,8 @@ Orden propuesto para los siguientes (2026-12-03), por uso real y por lo que el r
 5. **gRPC/protobuf**: solo con anotaciones de transcodificación HTTP (`google.api.http`).
 6. **Insomnia y Bruno** (exportaciones de colecciones, como Postman): baratos si alguien los pide.
 
-- [ ] **Postman, lo que falta:** autenticación `oauth1`, `digest`, `hawk`, `awsv4`, `ntlm` (hoy se genera sin ella y avisa; el runtime no tiene ninguna de ellas); probar con más colecciones reales y contra un servidor. Hecho en la rama sin publicar: fichero de entorno (`--postman-environment=`) y sobres nombrados por lo que envuelven (`Book`, `BookEnvelope` en vez de `Data`, `Data2`).
-- [x] **Segmentos de ruta numéricos:** `/status/404` fallaba con «PHP identifier must begin with a Latin letter: 404». Era solo de Postman (el nombre del recurso para los modelos); un contrato OpenAPI con `/status/404` ya generaba `Status\Resource404`. Arreglado en la rama sin publicar.
+- [ ] **Postman, lo que falta:** autenticación `oauth1`, `digest`, `hawk`, `awsv4`, `ntlm` (hoy se genera sin ella y avisa; el runtime no tiene ninguna de ellas); probar con más colecciones reales y contra un servidor. Hecho en la 1.17.0: fichero de entorno (`--postman-environment=`) y sobres nombrados por lo que envuelven (`Book`, `BookEnvelope` en vez de `Data`, `Data2`).
+- [x] **Segmentos de ruta numéricos:** `/status/404` fallaba con «PHP identifier must begin with a Latin letter: 404». Era solo de Postman (el nombre del recurso para los modelos); un contrato OpenAPI con `/status/404` ya generaba `Status\Resource404`. Arreglado en la 1.17.0.
 - [ ] **RAML, lo que falta:** `discriminator`/`discriminatorValue` (hoy una unión de subtipos es `anyOf`, con aviso); cuerpos XML estructurados (el generador no los acepta, en general); 11 de los 532 documentos válidos del TCK de RAML 1.0 no se aceptan por eso o por una unión usada como tipo padre.
 - [ ] **HAR, lo que falta:** probarlo con capturas de aplicaciones reales (hoy, una captura de Chromium de un servidor local); identificadores que parecen palabras (`/users/ana`) quedan como parte de la ruta.
 
