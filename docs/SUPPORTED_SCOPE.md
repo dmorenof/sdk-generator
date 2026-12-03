@@ -2,7 +2,7 @@
 
 For an overview of everything the generator and the runtime do, read [Everything it can do](CAPABILITIES.md) first; this page is the detailed boundary.
 
-**Runtime dependency: sdk-runtime ^1.15.0. Support remains bounded today; this is not yet full OpenAPI/JSON Schema conformance. Full coverage is the goal: the remaining boundaries below are pending work, not design choices.**
+**Runtime dependency: sdk-runtime ^1.16.0. Support remains bounded today; this is not yet full OpenAPI/JSON Schema conformance. Full coverage is the goal: the remaining boundaries below are pending work, not design choices.**
 
 ## Current verified coverage
 
