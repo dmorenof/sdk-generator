@@ -64,6 +64,7 @@ final class PhpExecutableEmitter
         $this->securitySchemes = $contract->securitySchemes;
         $contractEmitter = new PhpContractEmitter($this->namespace, $this->packageName, $this->unionSchemas);
         $files = $contractEmitter->emit($contract);
+        $contract = $contractEmitter->emittedContract() ?? $contract;
         $this->repairs = $contractEmitter->repairs();
         $this->unionWarnings = $contractEmitter->unionWarnings();
         $this->modelNames = new PhpModelNameResolver(

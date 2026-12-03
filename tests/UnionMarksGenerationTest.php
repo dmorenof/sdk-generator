@@ -34,6 +34,12 @@ final class UnionMarksGenerationTest extends TestCase
             'PlatformError' => $object([], ['requestError' => ['type' => 'object']]),
             'CamaraError' => $object([], ['status' => ['type' => 'integer'], 'code' => ['type' => 'string']]),
             'ErrorChoice' => ['oneOf' => [$ref('PlatformError'), $ref('CamaraError')]],
+            'EmailSubscription' => $object(['events'], ['events' => ['type' => 'array', 'items' => ['type' => 'string']], 'name' => ['type' => 'string', 'description' => 'E-mail']]),
+            'SmsSubscription' => $object(['events'], ['events' => ['type' => 'array', 'items' => ['type' => 'string']], 'name' => ['type' => 'string', 'description' => 'SMS']]),
+            'Subscription' => ['oneOf' => [$ref('EmailSubscription'), $ref('SmsSubscription')]],
+            'EmailHook' => $object(['events'], ['events' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['OPEN', 'CLICK', 'DELIVERY']]]]),
+            'SmsHook' => $object(['events'], ['events' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['DELIVERY', 'SEEN']]]]),
+            'Hook' => ['oneOf' => [$ref('EmailHook'), $ref('SmsHook')]],
             'Charge' => $object(['id'], ['id' => ['type' => 'string'], 'customer' => $ref('ExpandableCustomer')]),
         ]]], JSON_THROW_ON_ERROR);
         $emitter = new PhpExecutableEmitter('Example\\MarksSdk', 'example/marks');
@@ -85,15 +91,38 @@ final class UnionMarksGenerationTest extends TestCase
         self::assertInstanceOf(\Example\MarksSdk\DTOs\AlphaOrder::class, $order->matchedVariants()[0]);
     }
 
-    public function testBranchesNothingTellsApartStillBuildAModelOfTheContract(): void
+    public function testBranchesThatAreTheSameObjectAreOneModelNamedAfterTheUnion(): void
+    {
+        self::assertArrayNotHasKey('src/DTOs/OneOfSubscription.php', self::$files);
+        self::assertArrayHasKey('src/DTOs/Subscription.php', self::$files);
+        $subscription = new \Example\MarksSdk\DTOs\Subscription((object) ['events' => ['sent'], 'name' => 'x']);
+        self::assertSame('x', $subscription->name);
+    }
+
+    public function testTheValuesOfAMemberTellBranchesOfTheSameShapeApart(): void
+    {
+        $read = static fn (string $json) => \Dmorenof\SdkRuntime\DTO::readingResponse(
+            static fn () => \Example\MarksSdk\DTOs\OneOfHook::fromValue(json_decode($json, false, 512, JSON_THROW_ON_ERROR)),
+        );
+        self::assertInstanceOf(\Example\MarksSdk\DTOs\EmailHook::class, $read('{"events":["OPEN","DELIVERY"]}')->matchedVariants()[0]);
+        self::assertInstanceOf(\Example\MarksSdk\DTOs\SmsHook::class, $read('{"events":["SEEN"]}')->matchedVariants()[0]);
+        // DELIVERY alone is both: the contract gives nothing to decide, so the SDK says so instead of picking one.
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage('does not show which of');
+        $read('{"events":["DELIVERY"]}');
+    }
+
+    public function testBranchesNothingTellsApartAreReadByTheirMembers(): void
     {
         $warning = array_values(array_filter(self::$warnings, static fn (array $w): bool => str_contains($w['where'], 'ErrorChoice')));
         self::assertCount(1, $warning);
-        self::assertStringContainsString('declares most of its members', $warning[0]['message']);
+        self::assertStringContainsString('narrowest', $warning[0]['message']);
         $read = static fn (object $value) => \Dmorenof\SdkRuntime\DTO::readingResponse(static fn () => \Example\MarksSdk\DTOs\OneOfErrorChoice::fromValue($value));
         self::assertInstanceOf(\Example\MarksSdk\DTOs\PlatformError::class, $read((object) ['requestError' => (object) []])->matchedVariants()[0]);
         self::assertInstanceOf(\Example\MarksSdk\DTOs\CamaraError::class, $read((object) ['status' => 403, 'code' => 'DENIED'])->matchedVariants()[0]);
-        // Nothing in the value points either way: the first branch of the contract.
-        self::assertInstanceOf(\Example\MarksSdk\DTOs\PlatformError::class, $read((object) [])->matchedVariants()[0]);
+        // Nothing in the value says which: neither the contract nor the answer tell, and the SDK does not guess.
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage('does not show which of');
+        $read((object) []);
     }
 }

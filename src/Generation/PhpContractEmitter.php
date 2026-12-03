@@ -93,6 +93,14 @@ final class PhpContractEmitter
         'never', 'self', 'parent',
     ];
 
+    private ?ApiContract $emittedContract = null;
+
+    /** The contract the last emission generated, after unions of one shape became models (see withSameShapeUnionsAsModels()). */
+    public function emittedContract(): ?ApiContract
+    {
+        return $this->emittedContract;
+    }
+
     /** @var list<array{where: string, message: string}> Unions whose branches no mark tells apart, and what was done about them. */
     private array $unionWarnings = [];
 
@@ -118,8 +126,10 @@ final class PhpContractEmitter
     public function emit(ApiContract $contract): array
     {
         $files = [];
-        $roles = self::modelRolesFor($contract);
         $this->policy = new \Dmorenof\SdkGenerator\Parsing\RepairPolicy(($contract->annotations['x-sdk-repair'] ?? false) === true);
+        $contract = $this->withSameShapeUnionsAsModels($contract);
+        $this->emittedContract = $contract;
+        $roles = self::modelRolesFor($contract);
         $this->modelNames = new PhpModelNameResolver($this->namespace, $contract->models, $roles, $this->policy->enabled());
         $this->modelDefinitions = [];
         $this->operationSuccessTypes = [];
@@ -818,6 +828,17 @@ final class PhpContractEmitter
                 return $this->typeFor(new SchemaDefinition($kind, enumValues: $values), $hint, $files, $baseClass);
             }
         }
+        // Branches that are the same object under several names (Infobip's 23 `*SubscriptionRequest`, nothing but the name
+        // differs) are one shape: no value could ever tell them apart, so the union is that object, named after the union.
+        $shape = $this->sameShape($schema);
+        if ($shape !== null && $this->singleModel($schema)) {
+            // Two names for one model (an alias): the union is that model.
+            return $this->typeFor($schema->branches[0], $hint, $files, $baseClass);
+        }
+        if ($shape !== null) {
+            $this->unionWarnings[] = ['where' => $hint, 'message' => 'Its ' . count($schema->branches) . ' branches are the same object under different names: it is generated as one model.'];
+            return $this->typeFor($shape, $hint, $files, $baseClass);
+        }
         $prefix = $schema->kind === SchemaKind::AnyOf ? 'AnyOf' : 'OneOf';
         $name = PhpModelNameResolver::prefixLastSegment($hint, $prefix);
         $entry = $this->modelNames->derived($name, self::categoryForBaseClass($baseClass), null, self::nameCategoryForBaseClass($baseClass));
@@ -942,16 +963,19 @@ final class PhpContractEmitter
         }
         if (in_array($schema->kind, [SchemaKind::AnyOf, SchemaKind::OneOf], true)) {
             $json = $nullable ? ['null'] : [];
+            $values = [];
             foreach ($schema->branches as $branch) {
                 $inner = $depth < 16 ? $this->branchSignature($branch, $depth + 1) : [];
                 if (!isset($inner['json'])) {
                     return [];
                 }
                 $json = [...$json, ...$inner['json']];
+                $values = isset($values, $inner['rules']['enum']) && count($inner) === 2 ? [...$values, ...$inner['rules']['enum']] : null;
             }
             $json = array_values(array_unique($json));
             sort($json);
-            return ['json' => $json];
+            // A union of enums of one type (`SimpleSmsEvents | FormatAwareSmsEvents`) takes the values of both.
+            return count($json) === 1 && $values !== null ? ['json' => $json, 'rules' => ['enum' => array_values(array_unique($values))]] : ['json' => $json];
         }
         if ($schema->kind === SchemaKind::Mixed) {
             return [];
@@ -980,7 +1004,29 @@ final class PhpContractEmitter
             }
             // What it declares: kept (as `members`) only for a branch that its marks cannot tell apart, see unionFallback().
             $signature['_members'] = array_map(static fn ($property): string => $property->wireName, $schema->properties);
+            // The marks of its members' own values (the events a subscription lists): kept (as `deep`) only where the marks
+            // above do not tell branches apart.
+            $deep = [];
+            foreach ($depth < 3 ? $schema->properties : [] as $property) {
+                if (isset($fixed[$property->wireName])) {
+                    continue;
+                }
+                $inner = self::withoutPrivateMarks($this->branchSignature($property->schema, $depth + 1));
+                if (self::informative($inner)) {
+                    $deep[$property->wireName] = $inner;
+                }
+            }
+            ksort($deep);
+            if ($deep !== []) {
+                $signature['_deep'] = $deep;
+            }
             return $signature;
+        }
+        if ($schema->kind === SchemaKind::Array && $schema->items !== null && $depth < 3) {
+            $items = self::withoutPrivateMarks($this->branchSignature($schema->items, $depth + 1));
+            if (self::informative($items)) {
+                $signature['items'] = $items;
+            }
         }
         $rules = array_diff_key($schema->validation, ['schema' => true]);
         if ($schema->pattern !== null) {
@@ -993,6 +1039,22 @@ final class PhpContractEmitter
             $signature['rules'] = $rules;
         }
         return $signature;
+    }
+
+    /** @param array<string, mixed> $signature @return array<string, mixed> The marks without those kept only for some branches. */
+    private static function withoutPrivateMarks(array $signature): array
+    {
+        if (isset($signature['_deep'])) {
+            $signature['deep'] = $signature['_deep'];
+        }
+        unset($signature['_members'], $signature['_deep']);
+        return $signature;
+    }
+
+    /** @param array<string, mixed> $signature Whether the marks say more than a JSON type: values, items or members with values. */
+    private static function informative(array $signature): bool
+    {
+        return isset($signature['rules']['enum']) || isset($signature['items']) || isset($signature['enum']) || isset($signature['deep']);
     }
 
     /** @return list<string|int|float|bool>|null The few values a member may take (an enum or a const), if it is limited to them. */
@@ -1026,9 +1088,9 @@ final class PhpContractEmitter
 
     /**
      * How a oneOf decides between branches whose marks a value can carry at once. Each such object branch keeps the names of the
-     * members it declares (`members`): the runtime builds the branch that declares most of the value's members (a Cat that hunts is
-     * a Cat). When they declare as many, it builds the model they all extend (a Pet that says neither), else the first of them in
-     * the contract's order. A value always becomes a model of the contract; generation reports the union (`Union warning`).
+     * members it declares (`members`): the runtime builds the narrowest branch that declares every member the value carries (a Cat
+     * that hunts is a Cat, a Pet with nothing more is a Pet). When the members do not decide, it builds the model they all extend;
+     * with none, the value is refused, since neither contract nor value say what it is. Generation reports the union (`Union warning`).
      * anyOf keeps every branch that fits, so it needs none of this.
      *
      * @param list<array<string, mixed>> $selector Branch marks; `_members` is turned into `members` or removed.
@@ -1036,18 +1098,29 @@ final class PhpContractEmitter
      */
     private function unionFallback(SchemaDefinition $schema, array &$selector, bool $tagged, string $where): ?string
     {
-        $overlapping = [];
-        foreach ($selector as $i => $left) {
-            foreach ($selector as $j => $right) {
-                if ($j > $i && !self::signaturesExclusive($left, $right)) {
-                    $overlapping[$i] = true;
-                    $overlapping[$j] = true;
+        $overlap = static function (array $selector): array {
+            $overlapping = [];
+            foreach ($selector as $i => $left) {
+                foreach ($selector as $j => $right) {
+                    if ($j > $i && !self::signaturesExclusive($left, $right)) {
+                        $overlapping[$i] = true;
+                        $overlapping[$j] = true;
+                    }
                 }
             }
+            return $overlapping;
+        };
+        $overlapping = $schema->kind === SchemaKind::AnyOf ? [] : $overlap($selector);
+        // Where the marks of an object do not tell branches apart, the marks of its members' values may (Infobip's subscriptions
+        // differ only in the events they list): those branches keep them, and only those.
+        foreach ($selector as $index => &$signature) {
+            if (isset($overlapping[$index], $signature['_deep'])) {
+                $signature['deep'] = $signature['_deep'];
+            }
+            unset($signature['_deep']);
         }
-        if ($schema->kind === SchemaKind::AnyOf) {
-            $overlapping = [];
-        }
+        unset($signature);
+        $overlapping = $overlapping === [] ? [] : $overlap($selector);
         foreach ($selector as $index => &$signature) {
             if (isset($overlapping[$index]) && isset($signature['_members']) && $signature['_members'] !== []) {
                 $signature['members'] = $signature['_members'];
@@ -1078,8 +1151,9 @@ final class PhpContractEmitter
             $this->unionWarnings[] = ['where' => $where, 'message' => "No mark tells branches $label apart$when: a value that fits more than one of them is refused. $advice"];
             return null;
         }
-        $this->unionWarnings[] = ['where' => $where, 'message' => "No mark tells branches $label apart$when: a value that fits several is built as the one that declares most of its members, "
-            . ($shared !== null ? "or as $shared, the model they extend, when that does not decide." : 'or as the first of them when that does not decide.') . " $advice"];
+        $this->unionWarnings[] = ['where' => $where, 'message' => "No mark tells branches $label apart$when: a value is read by its members, as the narrowest of them "
+            . 'that declares every member it carries; '
+            . ($shared !== null ? "a value whose members do not decide is built as $shared, the model they extend." : 'a value whose members do not decide is refused.') . " $advice"];
         return $shared !== null ? $this->modelNames->fqcn($shared) : null;
     }
 
@@ -1101,6 +1175,10 @@ final class PhpContractEmitter
         if ($common === []) {
             return true;
         }
+        if (array_values($common) === ['array']) {
+            // Lists of values no item of the other can be (an empty list aside).
+            return isset($left['items'], $right['items']) && self::signaturesExclusive($left['items'], $right['items']);
+        }
         if (array_values($common) !== ['object']) {
             // Scalars of one JSON type are told apart by enums that share no value (`hangup` / `machineDetection`).
             $leftValues = $left['rules']['enum'] ?? null;
@@ -1112,6 +1190,13 @@ final class PhpContractEmitter
             // A member limited to values the other branch never allows (`type: NUMBER_PURCHASE` / `type: ALPHANUMERIC_REGISTRATION`):
             // a value that has it belongs to one side only, which is what a tag is, declared or not.
             if (isset($right['enum'][$name]) && array_intersect($values, $right['enum'][$name]) === []) {
+                return true;
+            }
+        }
+        foreach ($left['deep'] ?? [] as $name => $marks) {
+            // A member both carry (one requires it) whose values cannot be the same on both sides.
+            if (isset($right['deep'][$name]) && (in_array($name, $left['required'] ?? [], true) || in_array($name, $right['required'] ?? [], true))
+                && self::signaturesExclusive($marks, $right['deep'][$name])) {
                 return true;
             }
         }
@@ -1167,6 +1252,87 @@ final class PhpContractEmitter
             }
         }
         return null;
+    }
+
+    /**
+     * A named union whose branches are all the same object under different names (Infobip's 23 `*SubscriptionRequest`) is that
+     * object: no value could ever tell the branches apart, so the model is generated as one class with the union's name.
+     */
+    private function withSameShapeUnionsAsModels(ApiContract $contract): ApiContract
+    {
+        $this->modelDefinitions = [];
+        foreach ($contract->models as $model) {
+            $this->modelDefinitions[$model->name] = $model;
+        }
+        $models = [];
+        $changed = false;
+        foreach ($contract->models as $model) {
+            $shape = in_array($model->schema->kind, [SchemaKind::AnyOf, SchemaKind::OneOf], true) ? $this->sameShape($model->schema) : null;
+            if ($shape !== null && !$this->singleModel($model->schema)) {
+                $this->unionWarnings[] = ['where' => $model->name, 'message' => 'Its ' . count($model->schema->branches)
+                    . ' branches are the same object under different names: it is generated as one model.'];
+                $model = new ModelDefinition($model->name, $shape);
+                $changed = true;
+            }
+            $models[] = $model;
+        }
+        return $changed ? new ApiContract(...array_replace(get_object_vars($contract), ['models' => $models])) : $contract;
+    }
+
+    /** Whether every branch names the same model (aliases of one schema). */
+    private function singleModel(SchemaDefinition $schema): bool
+    {
+        $names = array_unique(array_map(fn (SchemaDefinition $b): ?string => $b->kind === SchemaKind::Reference
+            ? \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($b, array_values($this->modelDefinitions)) : null, $schema->branches));
+        return count($names) === 1 && $names[0] !== null;
+    }
+
+    /** The one object schema every branch of a union is (ignoring names and documentation), or null when they differ. */
+    private function sameShape(SchemaDefinition $schema): ?SchemaDefinition
+    {
+        if (count($schema->branches) < 2 || $schema->nullable || $schema->discriminator !== null) {
+            return null;
+        }
+        $first = null;
+        $key = null;
+        foreach ($schema->branches as $branch) {
+            try {
+                $resolved = $this->expandAllOf(\Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($branch, array_values($this->modelDefinitions)), 'union branch');
+            } catch (InvalidArgumentException) {
+                return null;
+            }
+            if ($resolved->kind !== SchemaKind::Object || $resolved->properties === []) {
+                return null;
+            }
+            $current = json_encode(self::shapeOf($resolved), JSON_THROW_ON_ERROR);
+            if ($key !== null && $current !== $key) {
+                return null;
+            }
+            $key = $current;
+            $first ??= $resolved;
+        }
+        return $first === null ? null : self::withoutNotes($first);
+    }
+
+    /** @return array<string, mixed> What a schema accepts, without its documentation; references stay by name. */
+    private static function shapeOf(SchemaDefinition $schema): array
+    {
+        $vars = get_object_vars($schema);
+        unset($vars['title'], $vars['description'], $vars['annotations']);
+        foreach ($vars as $name => $value) {
+            if ($value instanceof SchemaDefinition) {
+                $vars[$name] = self::shapeOf($value);
+            } elseif ($value instanceof \BackedEnum) {
+                $vars[$name] = $value->value;
+            } elseif (is_object($value)) {
+                $vars[$name] = get_object_vars($value);
+            } elseif (is_array($value)) {
+                $vars[$name] = array_map(static fn (mixed $item): mixed => $item instanceof SchemaDefinition ? self::shapeOf($item)
+                    : ($item instanceof \Dmorenof\SdkGenerator\Contract\PropertyDefinition
+                        ? [$item->wireName, $item->required, self::shapeOf($item->schema)] : $item), $value);
+            }
+        }
+        return $vars;
     }
 
     /** @param array<string, true> $references @return array<string, mixed> */
