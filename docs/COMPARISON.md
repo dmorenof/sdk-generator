@@ -2,7 +2,7 @@
 
 How **sdk-generator + sdk-runtime** compare with the generators people pay for when they want a PHP SDK: **Fern**, **Speakeasy** and **APIMatic**, with **OpenAPI Generator** as the open-source reference. Every row says whether it was **measured** (same contract, same machine, same answer) or **taken from the vendor's documentation**. Where we lose, it says so.
 
-Measured on 2026-12-03. Versions: sdk-generator 1.17.0 with sdk-runtime 1.14.2, OpenAPI Generator 7.26.0 (`php`, Guzzle, `modern=true`), Fern CLI 5.238.1 with `fernapi/fern-php-sdk` 2.31.5 (generated locally in Docker). PHP 8.4.7 without OPcache, 4 vCPU Xeon 2.3 GHz, one clean process per sample, median of 7.
+Measured on 2026-12-03. Versions: sdk-generator 1.17.0 with sdk-runtime 1.14.2 (1.19.0 generates the same PokeAPI code; the Stripe rows use 1.19.0 with sdk-runtime 1.16.0), OpenAPI Generator 7.26.0 (`php`, Guzzle, `modern=true`), Fern CLI 5.238.1 with `fernapi/fern-php-sdk` 2.31.5 (generated locally in Docker). PHP 8.4.7 without OPcache, 4 vCPU Xeon 2.3 GHz, one clean process per sample, median of 7.
 
 ## In one minute
 
@@ -74,11 +74,25 @@ PokeAPI's published contract (OpenAPI 3.1, 102 operations), the same real answer
 
 **Where we lose:** the first call on its own is still the slowest of the three on a small answer (4.7 ms against Fern's 2.8 ms, 1.7×), because more of the runtime is compiled on that call. Fern and OpenAPI Generator pay that cost earlier, when the client is built (Fern builds all eleven sub-clients up front), so counting client plus first call we come out ahead. With OPcache in production this difference shrinks to fractions of a millisecond (see the runtime's audit).
 
+**Stripe, against OpenAPI Generator** (Stripe's published OpenAPI 3.0, 612 operations; sdk-generator 1.19.0 on sdk-runtime 1.16.0, OpenAPI Generator 7.26.0 `php` with `modern=true`; `GET /v1/customers/{id}` with the same canned answer; PHP 8.4, one fresh process per sample, median of 9, measured 2026-12-03):
+
+| | sdk-generator | OpenAPI Generator |
+| --- | ---: | ---: |
+| Generated PHP | **13.6 MB** in 13,564 files | 66.8 MB in 3,005 files (one `DefaultApi.php` of 11.3 MB) |
+| Building the client, no OPcache | **0.9 ms** | 120 ms |
+| Client + first call, no OPcache | **5.8 ms** | 124 ms (21×) |
+| Client + first call, OPcache file cache | **2.3 ms** | 19.6 ms (8.6×) |
+| Memory the client and call keep | **1.2 MB** | 28 MB |
+| Peak PHP memory of the process | **3.0 MB** | 66 MB |
+
+**Where we lose:** once the client exists, OpenAPI Generator's first call (4.3 ms against 4.9 ms) and a warm call (0.17 ms against 0.19 ms) are a little faster, because it loads fewer files per call (49 against 74 in the whole process). Its cost is the single 11 MB API class that every process compiles before the first call. Our anyOf/oneOf classes no longer embed schemas since 1.19.0: before, the same SDK was 336 MB of PHP and its first call 14.4 ms without OPcache.
+
 ## 3. Generating (measured)
 
 | | sdk-generator | Fern | OpenAPI Generator |
 | --- | ---: | ---: | ---: |
 | Generated code (PokeAPI) | 0.91 MB in 788 files | **0.81 MB** in 375 files | 5.15 MB in 301 files |
+| Generated code (Stripe) | **13.6 MB** in 13,564 files | not generated | 66.8 MB in 3,005 files |
 | Engine | shared package (`sdk-runtime`) | copied into every SDK (`src/Core`) | copied into every SDK |
 | Time to generate | 3.6 s | 6.6 s (Docker) | 3.5 s |
 | Peak memory to generate | **50 MB** | not measured (inside Docker) | 234 MB |
@@ -145,7 +159,7 @@ PokeAPI's 102 operations are beyond Speakeasy's free tier and APIMatic's Basic p
 
 ## How to reproduce
 
-Scripts and raw results are in [`benchmark/competitors/`](../benchmark/competitors/): `bench-api.php` (the runtime's `audit/bench-api.php` with Fern added), `run.sh`, `results-*.jsonl`, `validate.php`, `users.yaml` and `fern-generators.yml`. Fern: `npm i -g fern-api`, `fern init --openapi openapi.yml`, then `fern generate --local --group php-sdk` with that `generators.yml` (Docker required). PokeAPI's answers come from its `api-data` repository with the host added to the URLs.
+Scripts and raw results are in [`benchmark/competitors/`](../benchmark/competitors/): `bench-api.php` (the runtime's `audit/bench-api.php` with Fern added), `run.sh`, `results-*.jsonl`, `validate.php`, `users.yaml` and `fern-generators.yml`; Stripe: `stripe-call.php` and `results-stripe-*.jsonl` (OpenAPI Generator: `java -jar openapi-generator-cli-7.26.0.jar generate -g php -i stripe-spec3.json --additional-properties=modern=true --skip-validate-spec`). Fern: `npm i -g fern-api`, `fern init --openapi openapi.yml`, then `fern generate --local --group php-sdk` with that `generators.yml` (Docker required). PokeAPI's answers come from its `api-data` repository with the host added to the URLs.
 
 ## Sources (vendor documentation)
 
