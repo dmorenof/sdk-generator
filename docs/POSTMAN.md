@@ -30,7 +30,10 @@ A collection says what a request looked like once, not what the API accepts. Wha
 | Saved example responses | One response per status code, its schema inferred from the bodies; several examples of one code are merged. No saved example: a `200` with no body |
 | Auth on the collection, a folder or the request (the nearest wins, `noauth` turns it off) | `bearer` and `basic` are HTTP schemes; `apikey` is an API key in its header or query; `oauth2` with `client_credentials` and a token URL is OAuth2 client credentials, any other grant a bearer token you supply. `oauth1`, `digest`, `hawk`, `awsv4`, `ntlm`, `akamai` and `edgegrid` have no OpenAPI equivalent: the request is generated without authentication and a warning says so |
 | Pre-request and test scripts | Ignored (warning) |
-| Two requests with the same method and path | The first one; the second is left out (warning) |
+| Two requests with the same method and path (Rick and Morty's "All characters" and "Filter characters") | One operation: the second adds its query parameters and the answers the first did not save (warning) |
+| A number after a word, where the collection also asks for a list of them (`/character/2` and `/character/1,183`) | A path parameter `{characterId}`, a list of integers; the answer is one item or a list of them (`CharacterOrList`). Where no list is asked for (`/status/404`), the number stays in the path |
+| `*id*` (Mollie's mark for a value to fill in), and a pasted identifier with a type prefix after a word (`/payments/tr_8bVBhk2qs4`) | A path parameter: `{id}`, `{paymentId}` |
+| A script's extension (`/search.php`) | Left out of class names: `Search` |
 
 ### Schemas from examples
 

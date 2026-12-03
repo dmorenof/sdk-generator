@@ -473,7 +473,7 @@ final class PostmanCollection
             $raw = is_array($url) ? (string) ($url['raw'] ?? '') : (string) $url;
             $segments = is_array($url) && is_array($url['path'] ?? null)
                 ? array_map(static fn (mixed $part): string => is_array($part) ? (string) ($part['value'] ?? '') : (string) $part, $url['path'])
-                : explode('/', (string) preg_replace('#^[a-z]+://[^/]+|^\{\{[^}]+}}|[?#].*$#i', '', $raw));
+                : explode('/', (string) preg_replace('~^[a-z]+://[^/]+|^\{\{[^}]+}}|[?#].*$~i', '', $raw));
             $written = [];
             foreach ($segments as $segment) {
                 if ($segment === '') {
@@ -925,6 +925,7 @@ final class PostmanCollection
      */
     private static function pascal(string $source, string $prefix): string
     {
+        $source = (string) preg_replace('/(?<=[A-Za-z0-9])\.(?:php[0-9]?|aspx?|jsp|cgi)$/i', '', $source);
         $words = preg_split('/[^A-Za-z0-9]+/', \Dmorenof\SdkGenerator\Generation\PhpNameTransliterator::latin($source), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $name = implode('', array_map('ucfirst', $words));
         return preg_match('/^[A-Za-z]/', $name) === 1 ? $name : $prefix . $name;

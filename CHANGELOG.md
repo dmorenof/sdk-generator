@@ -2,6 +2,17 @@
 
 This project follows semantic versioning for tagged releases. The v0.1.0 release is an **early functional milestone**, not a claim of complete OpenAPI conformity.
 
+## [Unreleased]
+
+Found by generating SDKs from published RAML (eLife, commercetools), Postman (Mollie, Rick and Morty) and captured HAR (TheMealDB, Dog CEO) descriptions; each shape is tested in `RealApiInputsTest`.
+
+- **RAML: JSON schemas with pointers.** A `$ref` to a place inside a JSON schema (`#/properties/content/items`, `#/allOf/1/...`), also across included files, is that schema as one component; draft-04 `dependencies` is `dependentRequired`; one schema reached from several files is one component (eLife: 4169 generated files before, 1112 now).
+- **RAML: discriminators.** `discriminator`/`discriminatorValue` give an OpenAPI discriminator with a mapping to every descendant (no longer a warning). A subtype that redeclares a parent's property identically keeps inheriting from it.
+- **Versioned vendor media types:** of `...+json; version=1` and `version=2`, the newest is the contract.
+- **Schema shapes accepted:** an `allOf` of one union and objects (the union of each branch with them); `anyOf`/`oneOf` of `required` rules beside an object's properties (the object, with the rule checked); `allOf` of a schema and only more `required` (that schema); array keywords beside a union of objects (ignored). Outside `--strict`, a reference in a native rule is written in place, and unknown keywords in a rule are annotations.
+- **Postman:** two requests with one method and path are one operation (query parameters and answers added); a number after a word is `{xId}` where the collection also asks for a list (`/character/1,183`), and the answer is `XOrList`; `*id*` placeholders and prefixed identifiers (`tr_8bVBhk2qs4`) are path parameters; script extensions (`search.php`) are left out of names.
+- **HAR:** words that change between calls are values (`/breed/{breed}/{subBreed}/images`), unless they are used elsewhere in a path; a number after a singular word also called alone is `{count}`; a short number after a version is part of the base path; the API title drops `www.`.
+
 ## [1.17.0] — 2026-12-03
 
 - **New input: RAML 1.0 and 0.8.** `bin/generate-sdk.php` recognises a RAML document by its first line and reads it as the OpenAPI 3.1 document it describes (`Parsing\RamlDocument`), so the audit, repairs, `--strict`, `--inspect` and the emitted SDK are the ones of any contract. `!include` (confined to the document's folder), libraries (`uses`), traits and resource types with parameters and `<<name | !function>>`, extensions and overlays are applied; RAML types become JSON Schema (named types as components, `Book[]`, `A | nil`, `string?`, inheritance as `allOf` and so as class inheritance in the SDK, required unless `?`), JSON schemas are kept with their `definitions` as components, and OAuth 2.0, Basic and single-header/query API key schemes map to OpenAPI ones. What has no equivalent (OAuth 1.0, Digest, discriminators, XML schemas) is a `raml_conversion` warning. See [docs/RAML.md](docs/RAML.md). Checked against the 30 examples of raml-org/raml-examples (all strictly accepted) and the valid API documents of the RAML 1.0 TCK (521 of 532 strictly accepted); fixtures `tests/fixtures/raml-library/` (1.0) and `library-raml08.raml` (0.8) are tested in `RamlDocumentTest` and analysed at PHPStan max in `ci/analyse-generated.sh`.
