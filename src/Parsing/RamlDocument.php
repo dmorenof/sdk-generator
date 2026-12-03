@@ -50,6 +50,20 @@ final class RamlDocument
     private array $mediaTypes = ['application/json'];
     /** @var array<string, array<string, mixed>> */
     private array $paths = [];
+    /** @var array<mixed> the JSON schema being read */
+    private array $jsonRoot = [];
+    private string $jsonOwner = '';
+    /** @var array<string, true> pointers a `$ref` of that JSON schema names */
+    private array $jsonTargets = [];
+    /** @var array<string, string> pointer => component, for that JSON schema */
+    private array $jsonLifted = [];
+    /** @var array<string, string> converted schema (JSON) => component, for every JSON schema of the document */
+    /** @var list<array{property: string, decl: array<mixed>}> type declarations with a `discriminator` */
+    private array $discriminated = [];
+    /** @var array<string, true> components made from a place a JSON schema `$ref` points to */
+    private array $lifted = [];
+    /** @var array<string, string> a lifted component found equal to another one => that one */
+    private array $renamed = [];
 
     public static function matches(string $source): bool
     {
@@ -82,6 +96,7 @@ final class RamlDocument
         $this->root = $path !== null ? (string) realpath(dirname($path)) : '';
         $this->notes = $this->types = $this->traits = $this->resourceTypes = $this->securitySchemes = [];
         $this->componentNames = $this->components = $this->converting = $this->schemes = $this->paths = [];
+        $this->lifted = $this->renamed = $this->discriminated = [];
 
         $api = $this->load($source, $this->root);
         if (!is_array($api)) {
@@ -123,6 +138,12 @@ final class RamlDocument
         // Every named type is converted, so a type only the examples use still documents the API.
         foreach (array_keys($this->types) as $name) {
             $this->reference($name);
+        }
+        $this->discriminators();
+        $this->mergeLifted();
+        if ($this->renamed !== []) {
+            $document = $this->renameReferences($document);
+            $this->components = $this->renameReferences($this->components);
         }
         if ($this->components !== []) {
             ksort($this->components);
@@ -703,6 +724,31 @@ final class RamlDocument
             if (isset($facets['properties']) || isset($facets['additionalProperties'])) {
                 $inherited = $this->objectOf($schema);
                 $own = is_array($facets['properties'] ?? null) ? $facets['properties'] : [];
+                // A property redeclared as it already is (commercetools' `CategoryReference.typeId`, the same enum with
+                // another description) narrows nothing: it is inherited, so the subtype stays a subtype.
+                if ($inherited !== null) {
+                    foreach (array_intersect_key($own, $inherited['properties']) as $name => $property) {
+                        $requiredHere = in_array($name, is_array($facets['required'] ?? null) ? $facets['required'] : [], true);
+                        if ($requiredHere === in_array($name, $inherited['required'], true)
+                            && self::withoutDocumentation($property) == self::withoutDocumentation($inherited['properties'][$name])) {
+                            unset($own[$name]);
+                        }
+                    }
+                    if ($own === []) {
+                        unset($facets['properties']);
+                    } else {
+                        $facets['properties'] = $own;
+                    }
+                    if (isset($facets['required'])) {
+                        $facets['required'] = array_values(array_diff($facets['required'], array_diff($inherited['required'], array_keys($own))));
+                        if ($facets['required'] === []) {
+                            unset($facets['required']);
+                        }
+                    }
+                    if (!isset($facets['properties']) && !isset($facets['additionalProperties'])) {
+                        $facets['properties'] = new \stdClass();
+                    }
+                }
                 if ($inherited !== null && array_intersect_key($own, $inherited['properties']) !== []) {
                     // A subtype that redeclares a property narrows it (RAML), which allOf cannot say: one flat object.
                     $required = array_values(array_unique([
@@ -733,6 +779,16 @@ final class RamlDocument
             $schema = ['type' => 'object'];
         }
         return [...$schema, ...$facets];
+    }
+
+    /** A schema without what only documents it, to compare two declarations of one property. */
+    private static function withoutDocumentation(mixed $schema): mixed
+    {
+        if (!is_array($schema)) {
+            return $schema;
+        }
+        unset($schema['description'], $schema['title'], $schema['example'], $schema['examples']);
+        return array_map(static fn (mixed $child): mixed => self::withoutDocumentation($child), $schema);
     }
 
     /**
@@ -860,8 +916,8 @@ final class RamlDocument
         if (($decl['additionalProperties'] ?? null) === false) {
             $facets['additionalProperties'] = false;
         }
-        if (isset($decl['discriminator'])) {
-            $this->notes[] = 'The discriminator `' . self::text($decl['discriminator']) . '` is not converted: a value is read by its declared type.';
+        if (isset($decl['discriminator']) && is_string($decl['discriminator'])) {
+            $this->discriminated[] = ['property' => $decl['discriminator'], 'decl' => $decl];
         }
         return $facets;
     }
@@ -998,6 +1054,143 @@ final class RamlDocument
         return ['$ref' => '#/components/schemas/' . $component];
     }
 
+    /**
+     * RAML's `discriminator: kind` on a type, with `discriminatorValue` (else the type's own name) on each type that
+     * inherits from it, is OpenAPI's discriminator on the base with a mapping to every descendant.
+     */
+    private function discriminators(): void
+    {
+        if ($this->discriminated === []) {
+            return;
+        }
+        // Each named type's component, and the component of the type it inherits from.
+        $parents = [];
+        $values = [];
+        $components = [];
+        foreach ($this->types as $qualified => $declaration) {
+            $component = $this->componentName($qualified);
+            $components[$component] = $declaration['decl'];
+            $decl = $declaration['decl'];
+            $parent = is_array($decl) ? ($decl['type'] ?? $decl['schema'] ?? null) : null;
+            if (is_string($parent) && preg_match('/^[A-Za-z0-9_.-]+$/', trim($parent)) === 1) {
+                $target = $this->expression(trim($parent), $declaration['scope']);
+                if (is_array($target) && is_string($target['$ref'] ?? null)) {
+                    $parents[$component] = substr($target['$ref'], strlen('#/components/schemas/'));
+                }
+            }
+            $values[$component] = is_array($decl) && is_scalar($decl['discriminatorValue'] ?? null)
+                ? (string) $decl['discriminatorValue']
+                : (string) (strrchr('.' . $qualified, '.') === false ? $qualified : substr((string) strrchr('.' . $qualified, '.'), 1));
+        }
+        foreach ($this->types as $qualified => $declaration) {
+            $decl = $declaration['decl'];
+            if (!is_array($decl) || !is_string($decl['discriminator'] ?? null)) {
+                continue;
+            }
+            $base = $this->componentName($qualified);
+            if (!is_array($this->components[$base] ?? null)) {
+                continue;
+            }
+            $mapping = [];
+            foreach ($parents as $component => $parent) {
+                for ($ancestor = $parent, $depth = 0; $ancestor !== null && $depth < 32; $ancestor = $parents[$ancestor] ?? null, $depth++) {
+                    if ($ancestor === $base) {
+                        $mapping[$values[$component]] ??= '#/components/schemas/' . $component;
+                        break;
+                    }
+                }
+            }
+            if ($mapping === []) {
+                continue;
+            }
+            ksort($mapping);
+            $this->components[$base]['discriminator'] = ['propertyName' => $decl['discriminator'], 'mapping' => $mapping];
+        }
+    }
+
+    /**
+     * The same JSON schema, included by several files of the document (eLife's `Content` in every article model), is
+     * lifted once per file. Components that are equal, references to each other included, are merged into one: the
+     * classes are refined until two members of a class only differ by references to members of the same class.
+     */
+    private function mergeLifted(): void
+    {
+        $names = array_keys($this->lifted);
+        if (count($names) < 2) {
+            return;
+        }
+        $class = array_fill_keys($names, 0);
+        for ($round = 0; $round < 64; $round++) {
+            $signatures = [];
+            foreach ($names as $name) {
+                $signatures[$name] = $class[$name] . '|' . json_encode($this->classified($this->components[$name], $class), JSON_THROW_ON_ERROR);
+            }
+            $ids = array_flip(array_values(array_unique($signatures)));
+            $next = [];
+            foreach ($names as $name) {
+                $next[$name] = $ids[$signatures[$name]];
+            }
+            $stable = count($ids) === count(array_unique($class));
+            $class = $next;
+            if ($stable) {
+                break;
+            }
+        }
+        $representative = [];
+        $ordered = $names;
+        usort($ordered, static fn (string $a, string $b): int => [strlen($a), $a] <=> [strlen($b), $b]);
+        foreach ($ordered as $name) {
+            $representative[$class[$name]] ??= $name;
+            if ($representative[$class[$name]] !== $name) {
+                $this->renamed[$name] = $representative[$class[$name]];
+                unset($this->components[$name]);
+            }
+        }
+    }
+
+    /**
+     * @param array<string, int> $class
+     */
+    private function classified(mixed $node, array $class): mixed
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+        foreach ($node as $key => $child) {
+            if ($key === '$ref' && is_string($child) && isset($class[$name = substr($child, strlen('#/components/schemas/'))])) {
+                $node[$key] = '@' . $class[$name];
+            } elseif (is_array($child)) {
+                $node[$key] = $this->classified($child, $class);
+            }
+        }
+        return $node;
+    }
+
+    /**
+     * References to a lifted component that turned out equal to an earlier one, pointed at that one.
+     * @template T
+     * @param T $node
+     * @return T
+     */
+    private function renameReferences(mixed $node): mixed
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+        foreach ($node as $key => $child) {
+            if ($key === '$ref' && is_string($child) && str_starts_with($child, '#/components/schemas/')) {
+                $name = substr($child, strlen('#/components/schemas/'));
+                for ($seen = 0; isset($this->renamed[$name]) && $seen < 64; $seen++) {
+                    $name = $this->renamed[$name];
+                }
+                $node[$key] = '#/components/schemas/' . $name;
+            } elseif (is_array($child)) {
+                $node[$key] = $this->renameReferences($child);
+            }
+        }
+        return $node;
+    }
+
     /** `Book` stays `Book`; a library's `shapes.Book` is `Book` unless another `Book` came first, then `ShapesBook`. */
     private function componentName(string $qualified): string
     {
@@ -1018,7 +1211,10 @@ final class RamlDocument
 
     /**
      * A JSON schema (draft 3 or 4, as RAML documents write them) as an OpenAPI 3.1 schema: its `definitions` become
-     * components, draft 3's `required: true` on a property goes to its object's `required` list.
+     * components, draft 3's `required: true` on a property goes to its object's `required` list, draft 4's
+     * `dependencies` becomes `dependentRequired` / `dependentSchemas`, and a `$ref` to any place of the same schema
+     * (`#`, `#/properties/author`, as bundlers write them) makes that place a component, shared by every schema of
+     * the document that has the same one.
      * @return array<string, mixed>|\stdClass
      */
     private function jsonSchema(string $text, string $owner): array|\stdClass
@@ -1032,6 +1228,11 @@ final class RamlDocument
         if (!is_array($value)) {
             return new \stdClass();
         }
+        $saved = [$this->jsonRoot, $this->jsonOwner, $this->jsonTargets, $this->jsonLifted];
+        $this->jsonRoot = $value;
+        $this->jsonOwner = $owner;
+        $this->jsonTargets = [];
+        $this->jsonLifted = [];
         $definitions = [];
         foreach (['definitions', '$defs'] as $key) {
             foreach (is_array($value[$key] ?? null) ? $value[$key] : [] as $name => $definition) {
@@ -1039,48 +1240,209 @@ final class RamlDocument
                 $definitions['#/' . $key . '/' . $name] = $component;
             }
         }
+        $this->collectTargets($value, $definitions);
         foreach (['definitions', '$defs'] as $key) {
             foreach (is_array($value[$key] ?? null) ? $value[$key] : [] as $name => $definition) {
-                $this->components[$definitions['#/' . $key . '/' . $name]] = $this->draft(is_array($definition) ? $definition : [], $definitions);
+                $this->components[$definitions['#/' . $key . '/' . $name]] = $this->draft(is_array($definition) ? $definition : [], $definitions, '#/' . $key . '/' . self::pointerToken((string) $name));
             }
             unset($value[$key]);
         }
-        $schema = $this->draft($value, $definitions);
+        $schema = $this->draft($value, $definitions, '#');
+        [$this->jsonRoot, $this->jsonOwner, $this->jsonTargets, $this->jsonLifted] = $saved;
         return $schema === [] ? new \stdClass() : $schema;
+    }
+
+    /**
+     * The places of the schema that a `$ref` points to (other than its `definitions`).
+     * @param array<string, string> $definitions
+     */
+    private function collectTargets(mixed $node, array $definitions): void
+    {
+        if (!is_array($node)) {
+            return;
+        }
+        foreach ($node as $key => $child) {
+            if ($key === '$ref' && is_string($child) && !isset($definitions[$child]) && ($child === '#' || str_starts_with($child, '#/'))) {
+                $this->jsonTargets[rtrim($child, '/') === '' ? '#' : $child] = true;
+            } elseif (!in_array($key, ['enum', 'const', 'default', 'example', 'examples'], true)) {
+                $this->collectTargets($child, $definitions);
+            }
+        }
+    }
+
+    private static function pointerToken(string $name): string
+    {
+        return str_replace(['~', '/'], ['~0', '~1'], $name);
+    }
+
+    /** The value a local JSON pointer (`#/properties/a`) names in the schema being read, or null. */
+    private function resolvePointer(string $pointer): mixed
+    {
+        $node = $this->jsonRoot;
+        $path = substr($pointer, 2);
+        foreach ($path === false || $path === '' ? [] : explode('/', $path) as $token) {
+            $token = str_replace(['~1', '~0'], ['/', '~'], rawurldecode($token));
+            if (!is_array($node) || !array_key_exists($token, $node)) {
+                return null;
+            }
+            $node = $node[$token];
+        }
+        return $node;
+    }
+
+    /**
+     * The component of a place of the schema a `$ref` points to, converting it on first use. Its name is the place's
+     * `title` (`Article snippet` is `ArticleSnippet`), else the last name in the pointer. Two places that convert to
+     * the same schema, in this JSON schema or another one of the document, are one component.
+     * @param array<string, string> $definitions
+     * @return array<string, mixed>|\stdClass
+     */
+    private function lift(string $pointer, array $definitions): array|\stdClass
+    {
+        if (isset($this->jsonLifted[$pointer])) {
+            return ['$ref' => '#/components/schemas/' . $this->jsonLifted[$pointer]];
+        }
+        $target = $pointer === '#' ? $this->jsonRoot : $this->resolvePointer($pointer);
+        if (!is_array($target)) {
+            $this->notes[] = "The JSON schema reference `$pointer` names nothing in the schema; it is left open.";
+            return new \stdClass();
+        }
+        $title = is_string($target['title'] ?? null) ? $target['title'] : '';
+        $base = preg_replace('/[^A-Za-z0-9]+/', ' ', $title) ?? '';
+        if (trim($base) === '') {
+            $tokens = array_reverse($pointer === '#' ? [] : explode('/', substr($pointer, 2)));
+            $keywords = ['properties', 'items', 'allOf', 'anyOf', 'oneOf', 'not', 'additionalProperties', 'patternProperties', 'definitions', '$defs'];
+            foreach ($tokens as $token) {
+                if (!ctype_digit($token) && !in_array($token, $keywords, true)) {
+                    $base = preg_replace('/[^A-Za-z0-9]+/', ' ', $token) ?? '';
+                    break;
+                }
+            }
+        }
+        $name = str_replace(' ', '', ucwords(trim($base)));
+        if ($name === '' || ctype_digit($name[0])) {
+            $name = ($this->jsonOwner !== '' ? $this->jsonOwner : 'Schema') . $name;
+        }
+        $qualified = 'json:' . $pointer . ':' . count($this->componentNames);
+        $component = $this->componentNameFor($qualified, $name);
+        $this->jsonLifted[$pointer] = $component;
+        $this->components[$component] = new \stdClass();
+        $definition = $target;
+        if ($pointer === '#') {
+            unset($definition['definitions'], $definition['$defs']);
+        }
+        $schema = $this->draft($definition, $definitions, $pointer, true);
+        $this->lifted[$component] = true;
+        $this->components[$component] = $schema;
+        return ['$ref' => '#/components/schemas/' . $component];
+    }
+
+    /** A component name for a schema that has no RAML name, unique among all components. */
+    private function componentNameFor(string $qualified, string $name): string
+    {
+        $taken = array_flip(array_map('strtolower', $this->componentNames));
+        for ($base = $name, $counter = 2; isset($taken[strtolower($name)]) || isset($this->components[$name]); $counter++) {
+            $name = $base . $counter;
+        }
+        return $this->componentNames[$qualified] = $name;
     }
 
     /**
      * @param array<mixed> $schema
      * @param array<string, string> $definitions local pointer => component
+     * @param string $pointer where the schema is, in the JSON schema being read
+     * @param bool $lifting the schema is the one a `$ref` points to, being made a component
      * @return array<mixed>|\stdClass
      */
-    private function draft(array $schema, array $definitions): array|\stdClass
+    private function draft(array $schema, array $definitions, string $pointer = '', bool $lifting = false): array|\stdClass
     {
+        if (!$lifting && $pointer !== '' && isset($this->jsonTargets[$pointer])) {
+            return $this->lift($pointer, $definitions);
+        }
+        // An object with a title (`"title": "Box"`) inside the schema is a model of its own, named after it, rather than
+        // a class named after where it is (`ContentVariant3`).
+        if (!$lifting && $pointer !== '' && $pointer !== '#' && is_string($schema['title'] ?? null) && trim($schema['title']) !== ''
+            && !isset($schema['$ref']) && (($schema['type'] ?? null) === 'object' || (!isset($schema['type']) && isset($schema['properties'])))
+            && !preg_match('~/(definitions|\$defs)/[^/]+$~', $pointer)) {
+            return $this->lift($pointer, $definitions);
+        }
         unset($schema['$schema'], $schema['id'], $schema['$id']);
         if (($schema['type'] ?? null) === 'any') {
             unset($schema['type']);
         }
         if (isset($schema['$ref']) && is_string($schema['$ref'])) {
-            if (isset($definitions[$schema['$ref']])) {
-                return ['$ref' => '#/components/schemas/' . $definitions[$schema['$ref']]];
+            $ref = $schema['$ref'];
+            if (isset($definitions[$ref])) {
+                return ['$ref' => '#/components/schemas/' . $definitions[$ref]];
             }
-            $this->notes[] = "The JSON schema reference `{$schema['$ref']}` is outside the schema; it is left open.";
+            if ($ref === '#' || $ref === '#/' || str_starts_with($ref, '#/')) {
+                return $this->lift(rtrim($ref, '/') === '#' ? '#' : $ref, $definitions);
+            }
+            $this->notes[] = "The JSON schema reference `$ref` is outside the schema; it is left open.";
             return new \stdClass();
         }
+        // Draft 4: `dependencies` is `dependentRequired` (a list of names) or `dependentSchemas` (a schema).
+        if (is_array($schema['dependencies'] ?? null)) {
+            foreach ($schema['dependencies'] as $name => $dependency) {
+                if (is_array($dependency) && array_is_list($dependency)) {
+                    $schema['dependentRequired'][$name] = array_values(array_filter($dependency, 'is_string'));
+                } elseif (is_string($dependency)) {
+                    $schema['dependentRequired'][$name] = [$dependency];
+                } elseif (is_array($dependency)) {
+                    $schema['dependentSchemas'][$name] = $dependency;
+                }
+            }
+            unset($schema['dependencies']);
+        }
+        // Draft 4: a list of `items` is a tuple, `additionalItems` what follows it.
+        $renamedItems = false;
+        $tupleOfOne = false;
+        if (is_array($schema['items'] ?? null) && array_is_list($schema['items']) && count($schema['items']) === 1
+            && !array_key_exists('additionalItems', $schema) && is_array($schema['items'][0])) {
+            // `items: [X]` with nothing after it is how schemas often write a list of X (eLife's article versions); read
+            // strictly, only the first item would be an X.
+            $this->notes[] = 'A list whose `items` is a list of one schema (draft 4\'s tuple) is read as a list of that schema.';
+            $schema['items'] = $schema['items'][0];
+            $tupleOfOne = true;
+        }
+        if (is_array($schema['items'] ?? null) && array_is_list($schema['items']) && $schema['items'] !== []) {
+            $renamedItems = array_key_exists('additionalItems', $schema);
+            $schema['prefixItems'] = $schema['items'];
+            unset($schema['items']);
+            if (array_key_exists('additionalItems', $schema)) {
+                $schema['items'] = $schema['additionalItems'];
+            }
+        }
+        unset($schema['additionalItems']);
+        // `definitions` below the root are only places to point to; what points there is converted on its own.
+        if ($pointer !== '#') {
+            unset($schema['definitions'], $schema['$defs']);
+        }
+        $base = $pointer === '' ? '' : ($pointer === '#' ? '#' : $pointer);
         foreach ($schema as $key => $child) {
-            if (in_array($key, ['enum', 'const', 'default', 'example', 'examples', 'required'], true) || !is_array($child)) {
+            if (in_array($key, ['enum', 'const', 'default', 'example', 'examples', 'required', 'dependentRequired'], true) || !is_array($child)) {
                 continue;
             }
-            if (in_array($key, ['properties', 'patternProperties'], true)) {
-                $required = is_array($schema['required'] ?? null) ? $schema['required'] : [];
+            // Where the keyword was in the schema as written, before draft 4's keywords were renamed.
+            $written = match ($key) { 'prefixItems' => 'items', 'dependentSchemas' => 'dependencies', default => (string) $key };
+            if ($key === 'items' && $renamedItems) {
+                $written = 'additionalItems';
+            } elseif ($key === 'items' && $tupleOfOne) {
+                $written = 'items/0';
+            }
+            $here = $base === '' ? '' : $base . '/' . ($written === 'items/0' ? $written : self::pointerToken($written));
+            if (in_array($key, ['properties', 'patternProperties', 'dependentSchemas'], true)) {
+                $required = $key === 'properties' && is_array($schema['required'] ?? null) ? $schema['required'] : [];
                 foreach ($child as $name => $property) {
-                    if (is_array($property) && is_bool($property['required'] ?? null)) {
+                    if ($key === 'properties' && is_array($property) && is_bool($property['required'] ?? null)) {
                         if ($property['required']) {
                             $required[] = (string) $name;
                         }
                         unset($property['required']);
                     }
-                    $child[$name] = is_array($property) ? $this->draft($property, $definitions) : $property;
+                    $child[$name] = is_array($property)
+                        ? $this->draft($property, $definitions, $here === '' ? '' : $here . '/' . self::pointerToken((string) $name))
+                        : $property;
                 }
                 $schema[$key] = $child === [] ? new \stdClass() : $child;
                 if ($key === 'properties') {
@@ -1092,9 +1454,15 @@ final class RamlDocument
                 }
                 continue;
             }
-            $schema[$key] = array_is_list($child)
-                ? array_map(fn (mixed $item): mixed => is_array($item) ? $this->draft($item, $definitions) : $item, $child)
-                : $this->draft($child, $definitions);
+            if (array_is_list($child)) {
+                $items = [];
+                foreach ($child as $index => $item) {
+                    $items[] = is_array($item) ? $this->draft($item, $definitions, $here === '' ? '' : $here . '/' . $index) : $item;
+                }
+                $schema[$key] = $items;
+            } else {
+                $schema[$key] = $this->draft($child, $definitions, $here);
+            }
         }
         if (is_bool($schema['required'] ?? null)) {
             unset($schema['required']);
