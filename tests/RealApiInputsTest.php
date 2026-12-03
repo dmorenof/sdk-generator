@@ -156,6 +156,23 @@ final class RealApiInputsTest extends TestCase
         self::assertSame('Lookup', PhpResourceNameResolver::pascal('lookup.aspx'));
     }
 
+    public function testHalListsAreNamedAfterWhatTheyEmbed(): void
+    {
+        $page = static fn (string $key, string $item): array => ['body' => json_encode(['count' => 1, '_embedded' => [$key => [json_decode($item)]], '_links' => ['self' => ['href' => 'x']]], JSON_THROW_ON_ERROR)];
+        $document = self::postman([
+            self::request('List payments', 'GET', 'https://shop.test/v2/payments', [$page('payments', '{"id":"tr_1","amount":"10.00"}')]),
+            self::request('List customer payments', 'GET', 'https://shop.test/v2/customers/*customerId*/payments', [$page('payments', '{"id":"tr_2","amount":"5.00"}')]),
+            self::request('List refunds', 'GET', 'https://shop.test/v2/refunds', [$page('refunds', '{"id":"re_1","paymentId":"tr_1"}')]),
+            self::request('List customer refunds', 'GET', 'https://shop.test/v2/customers/*customerId*/refunds', [$page('refunds', '{"id":"re_2","paymentId":"tr_2"}')]),
+        ]);
+
+        $answer = static fn (string $path): array => $document['paths'][$path]['get']['responses']['200']['content']['application/json']['schema'];
+        self::assertSame(['$ref' => '#/components/schemas/PaymentList'], $answer('/v2/payments'), 'a HAL list is named after what it embeds');
+        self::assertSame(['$ref' => '#/components/schemas/PaymentList'], $answer('/v2/customers/{customerId}/payments'));
+        self::assertSame(['$ref' => '#/components/schemas/RefundList'], $answer('/v2/refunds'), 'the list of refunds is not the list of payments');
+        self::assertSame(['$ref' => '#/components/schemas/RefundList'], $answer('/v2/customers/{customerId}/refunds'));
+    }
+
     /** @param list<string> $urls */
     private static function har(array $urls): array
     {
