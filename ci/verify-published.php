@@ -22,17 +22,17 @@ mkdir($directory, 0700, true);
 file_put_contents($directory . '/composer.json', json_encode([
     'name' => 'example/published-generator-smoke',
     'repositories' => [
-        ['type' => 'vcs', 'url' => 'https://github.com/dmorenof/sdk-generator', 'no-api' => true],
-        ['type' => 'vcs', 'url' => 'https://github.com/dmorenof/sdk-runtime', 'no-api' => true],
+        ['type' => 'vcs', 'url' => 'https://github.com/sdk-generator/sdk-generator', 'no-api' => true],
+        ['type' => 'vcs', 'url' => 'https://github.com/sdk-generator/sdk-runtime', 'no-api' => true],
     ],
-    'require' => ['dmorenof/sdk-generator' => ltrim($tag, 'v')],
+    'require' => ['sdk-generator/sdk-generator' => ltrim($tag, 'v')],
 ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
 runPublished(['composer', 'install', '--no-interaction', '--prefer-dist', '--no-progress', '--working-dir=' . $directory]);
 require $directory . '/vendor/autoload.php';
-if (\Composer\InstalledVersions::getReference('dmorenof/sdk-generator') !== $expected) {
+if (\Composer\InstalledVersions::getReference('sdk-generator/sdk-generator') !== $expected) {
     throw new RuntimeException('Installed generator does not match the immutable release commit.');
 }
-$package = $directory . '/vendor/dmorenof/sdk-generator';
+$package = $directory . '/vendor/sdk-generator/sdk-generator';
 $binary = $directory . '/vendor/bin/generate-sdk.php';
 $accounts = $directory . '/accounts';
 runPublished([PHP_BINARY, $binary, '--strict', '--resolve-local-references', dirname(__DIR__) . '/tests/fixtures/multifile-accounts/api.json', $accounts, 'Preview\\AccountsSdk', 'example/published-accounts']);
@@ -62,8 +62,8 @@ function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport
     $configuration->securityCredentials = $securityCredentials;
     return $configuration;
 }
-if (\Composer\InstalledVersions::isInstalled('dmorenof/sdk-generator')
-    || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('dmorenof/sdk-runtime'), 'dev')) {
+if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
+    || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev')) {
     throw new RuntimeException('Generated SDK must run independently with a stable runtime.');
 }
 if (!(new \Example\PublishedServers\Configuration()) instanceof \Dmorenof\SdkRuntime\Configuration
@@ -129,7 +129,7 @@ function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport
     $configuration->securityCredentials = $securityCredentials;
     return $configuration;
 }
-if (\Composer\InstalledVersions::isInstalled('dmorenof/sdk-generator')) {
+if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')) {
     throw new RuntimeException('Security SDK must run independently.');
 }
 $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
@@ -168,8 +168,8 @@ function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport
     $configuration->securityCredentials = $securityCredentials;
     return $configuration;
 }
-if (\Composer\InstalledVersions::isInstalled('dmorenof/sdk-generator')
-    || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('dmorenof/sdk-runtime'), 'dev')) {
+if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
+    || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev')) {
     throw new RuntimeException('Query SDK must use only a stable independent runtime.');
 }
 $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
@@ -204,8 +204,8 @@ function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport
     $configuration->securityCredentials = $securityCredentials;
     return $configuration;
 }
-if (\Composer\InstalledVersions::isInstalled('dmorenof/sdk-generator')
-    || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('dmorenof/sdk-runtime'), 'dev')) {
+if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
+    || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev')) {
     throw new RuntimeException('Delimited SDK must run independently with a stable runtime.');
 }
 $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
@@ -252,8 +252,8 @@ function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport
     $configuration->securityCredentials = $securityCredentials;
     return $configuration;
 }
-if (\Composer\InstalledVersions::isInstalled('dmorenof/sdk-generator')
-    || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('dmorenof/sdk-runtime'), 'dev')) {
+if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
+    || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev')) {
     throw new RuntimeException('Object SDK must run independently with a stable runtime.');
 }
 $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
@@ -308,8 +308,8 @@ function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport
     $configuration->securityCredentials = $securityCredentials;
     return $configuration;
 }
-if (\Composer\InstalledVersions::isInstalled('dmorenof/sdk-generator')
-    || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('dmorenof/sdk-runtime'), 'dev')) {
+if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
+    || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev')) {
     throw new RuntimeException('Form SDK must run independently with a stable runtime.');
 }
 $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
@@ -365,8 +365,8 @@ function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport
     $configuration->securityCredentials = $securityCredentials;
     return $configuration;
 }
-if (\Composer\InstalledVersions::isInstalled('dmorenof/sdk-generator')
-    || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('dmorenof/sdk-runtime'), 'dev')) {
+if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
+    || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev')) {
     throw new RuntimeException('Swagger form SDK must run independently with a stable runtime.');
 }
 $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {

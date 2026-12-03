@@ -1,6 +1,6 @@
 # SDK Generator
 
-[![PHP package CI](https://github.com/dmorenof/sdk-generator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmorenof/sdk-generator/actions/workflows/ci.yml)
+[![PHP package CI](https://github.com/sdk-generator/sdk-generator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sdk-generator/sdk-generator/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Turn an OpenAPI, Swagger or RAML file, a Postman collection, or a browser's HAR capture into a typed PHP SDK you can install with Composer.
@@ -23,7 +23,7 @@ $created = Users::post($body);
 
 ## Who it is for
 
-PHP developers who consume a REST API and want a client that is typed, validated and cheap to maintain: when the contract changes, you regenerate. The API may publish an OpenAPI, Swagger or RAML contract, share a Postman collection, or publish nothing at all: then you record its traffic as a HAR in the browser and generate from that, or write the client by hand on the [runtime](https://github.com/dmorenof/sdk-runtime/blob/main/docs/writing-an-sdk-by-hand.md).
+PHP developers who consume a REST API and want a client that is typed, validated and cheap to maintain: when the contract changes, you regenerate. The API may publish an OpenAPI, Swagger or RAML contract, share a Postman collection, or publish nothing at all: then you record its traffic as a HAR in the browser and generate from that, or write the client by hand on the [runtime](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/writing-an-sdk-by-hand.md).
 
 The goal is **full OpenAPI coverage**, and it is not there yet: today it covers the subset described in [supported scope](docs/SUPPORTED_SCOPE.md), and what is still missing is listed in the [roadmap](pendientes.md). What it does not support is rejected with a clear message instead of being silently ignored.
 
@@ -32,19 +32,19 @@ The goal is **full OpenAPI coverage**, and it is not there yet: today it covers 
 | Piece | Role |
 | --- | --- |
 | **sdk-generator** (this repository) | Build-time tool. Reads the contract and writes the SDK. Not needed when the SDK runs. |
-| [**sdk-runtime**](https://github.com/dmorenof/sdk-runtime) | Shared engine every generated SDK requires: HTTP (Guzzle/PSR-18), authentication, hydration, validation, errors, retries. Written and tested once. |
+| [**sdk-runtime**](https://github.com/sdk-generator/sdk-runtime) | Shared engine every generated SDK requires: HTTP (Guzzle/PSR-18), authentication, hydration, validation, errors, retries. Written and tested once. |
 | **Your generated SDK** | Only what is specific to the API: models, operations, names. |
 
 Because the engine is shared, a generated SDK is small and a fix in the runtime reaches every SDK with a `composer update`.
 
-Real examples: 20 SDKs published from real APIs, from [frankfurter-sdk](https://github.com/dmorenof/frankfurter-sdk) (5 operations) to [stripe-sdk](https://github.com/dmorenof/stripe-sdk) (612) and [infobip-sdk](https://github.com/dmorenof/infobip-sdk) (1,004). The full list is in [Everything it can do](docs/CAPABILITIES.md#9-proven-on-real-apis).
+Real examples: 20 SDKs published from real APIs, from [frankfurter-sdk](https://github.com/sdk-generator/frankfurter-sdk) (5 operations) to [stripe-sdk](https://github.com/sdk-generator/stripe-sdk) (612) and [infobip-sdk](https://github.com/sdk-generator/infobip-sdk) (1,004). The full list is in [Everything it can do](docs/CAPABILITIES.md#9-proven-on-real-apis).
 
 ## Requirements
 
-PHP 8.4 or newer, Composer 2.2 or newer. Generated SDKs require PHP 8.4 and `dmorenof/sdk-runtime` `^1.14.1`.
+PHP 8.4 or newer, Composer 2.2 or newer. Generated SDKs require PHP 8.4 and `sdk-generator/sdk-runtime` `^1.15.0`.
 
 ```bash
-composer require --dev dmorenof/sdk-generator
+composer require --dev sdk-generator/sdk-generator
 ```
 
 ## Quick start
@@ -97,7 +97,7 @@ Published contracts often break the specification in ways that have one obvious 
 
 ## Validation, in short
 
-Every property that has rules gets a PHP 8.4 `set` hook in the generated model, so a value is checked where it enters the model, once: when you assign it or when you build the model from JSON. The parameter classes of an operation (query, path, header, cookie) get the same hooks. **A call only serializes, and an answer is trusted**: nothing is validated when a request is sent or when an answer is read (only PHP's own type errors refuse a value, wrapped in `InvalidResponseException`). `json_encode($model)` only serializes. `$model->validate()` checks everything on demand. Two limits of PHP 8.4 hooks: a property with a hook cannot be unset, and native array properties get no hook (a hooked property cannot be edited in place), so lists with rules are checked when the model is built and by typed collections. PHP has no 32-bit integer, so the range of `int32` is always asserted; other formats only with `--validate-formats`. Details: the runtime's [validation guide](https://github.com/dmorenof/sdk-runtime/blob/main/docs/validation.md).
+Every property that has rules gets a PHP 8.4 `set` hook in the generated model, so a value is checked where it enters the model, once: when you assign it or when you build the model from JSON. The parameter classes of an operation (query, path, header, cookie) get the same hooks. **A call only serializes, and an answer is trusted**: nothing is validated when a request is sent or when an answer is read (only PHP's own type errors refuse a value, wrapped in `InvalidResponseException`). `json_encode($model)` only serializes. `$model->validate()` checks everything on demand. Two limits of PHP 8.4 hooks: a property with a hook cannot be unset, and native array properties get no hook (a hooked property cannot be edited in place), so lists with rules are checked when the model is built and by typed collections. PHP has no 32-bit integer, so the range of `int32` is always asserted; other formats only with `--validate-formats`. Details: the runtime's [validation guide](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/validation.md).
 
 ## What is supported
 
@@ -113,7 +113,7 @@ Not supported (rejected, not ignored): remote `$ref`, structured XML/CSV models 
 
 ## Why use it: the same API, both generators
 
-The same published contract, generated by this tool and by OpenAPI Generator 7.26 (`php`, Guzzle, `modern`), on PHP 8.4, one clean process per measurement, the same real answer served to both, median of 7 (workflows `audit-casafari` and `audit-apis` of the [runtime](https://github.com/dmorenof/sdk-runtime); anyone can rerun them):
+The same published contract, generated by this tool and by OpenAPI Generator 7.26 (`php`, Guzzle, `modern`), on PHP 8.4, one clean process per measurement, the same real answer served to both, median of 7 (workflows `audit-casafari` and `audit-apis` of the [runtime](https://github.com/sdk-generator/sdk-runtime); anyone can rerun them):
 
 | API | Generated code | Everything installed | A call: time / peak memory |
 | --- | ---: | ---: | ---: |
@@ -122,7 +122,7 @@ The same published contract, generated by this tool and by OpenAPI Generator 7.2
 | **Wikimedia** (35 operations, Swagger 2.0) | **0.25 MB** vs 1.82 MB | **2.94 MB** vs 3.31 MB | **0.52×** / 0.89× |
 | **met.no** (12 operations, Swagger 2.0 with no host) | **58 KB** vs 386 KB | 2.74 MB vs **1.85 MB** | **0.34×** / **0.48×** |
 
-All 195 operations of the four contracts were generated, none left out. Less disk and memory because the engine lives once in the [runtime](https://github.com/dmorenof/sdk-runtime) and is not copied into every SDK; faster where answers are big because a model is built inline, per class, from what the contract says.
+All 195 operations of the four contracts were generated, none left out. Less disk and memory because the engine lives once in the [runtime](https://github.com/sdk-generator/sdk-runtime) and is not copied into every SDK; faster where answers are big because a model is built inline, per class, from what the contract says.
 
 **Where it is not better**, so you can choose well: the runtime and its dependencies weigh 2.6 MB against Guzzle's 1.3 MB, so a *very* small API installs larger (met.no); the first call in a fresh process is about 1.25× slower (more files to compile: 36 against 26; `opcache.preload` removes most of it); it needs PHP 8.4; and it does not cover all of OpenAPI yet, and says what it refuses.
 
@@ -144,7 +144,7 @@ $list = Pokemon::get($filters);
 - **Policies are one object**: retries with `Retry-After`, redirects, timeouts (30 s by default), middleware, proxies and servers are one `Configuration`.
 - **It says what it cannot do**: `--inspect` reports what a contract needs that is not supported, and `--skip-unsupported` leaves such an operation out and lists it instead of refusing the API.
 
-Details, method and limits: [Why this runtime](https://github.com/dmorenof/sdk-runtime/blob/main/docs/why.md), the [audit](https://github.com/dmorenof/sdk-runtime/blob/main/docs/AUDIT.md) and [benchmark/](benchmark/README.md).
+Details, method and limits: [Why this runtime](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/why.md), the [audit](https://github.com/sdk-generator/sdk-runtime/blob/main/docs/AUDIT.md) and [benchmark/](benchmark/README.md).
 
 ## Documentation
 

@@ -19,7 +19,7 @@ No scalar DTO classes are emitted. Required nullable HTTP parameters which would
 otherwise disappear as null fail before transport; optional null parameters
 remain omitted. JSON properties retain their own null semantics.
 
-Runtime dependency: stable `dmorenof/sdk-runtime ^0.27.0`. Transport remains in
+Runtime dependency: stable `sdk-generator/sdk-runtime ^0.27.0`. Transport remains in
 the runtime and uses existing Guzzle/PSR facilities. Generated SDKs only declare
 types and operation/schema metadata.
 

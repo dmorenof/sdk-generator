@@ -58,8 +58,8 @@ final class ReadyToUseClientTest extends TestCase
             self::assertDoesNotMatchRegularExpression('#^src/(Core|Transport|Support)/#', $path);
         }
         $meta = json_decode($files['composer.json'], true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame(\Dmorenof\SdkGenerator\Generation\PhpContractEmitter::RUNTIME_CONSTRAINT, $meta['require']['dmorenof/sdk-runtime']);
-        self::assertSame(['dmorenof/sdk-runtime', 'php'], array_keys($meta['require']));
+        self::assertSame(\Dmorenof\SdkGenerator\Generation\PhpContractEmitter::RUNTIME_CONSTRAINT, $meta['require']['sdk-generator/sdk-runtime']);
+        self::assertSame(['sdk-generator/sdk-runtime', 'php'], array_keys($meta['require']));
     }
 
     public function testDefaultFactoryConstructsGuzzleAutomaticallyWithoutNetwork(): void

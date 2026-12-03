@@ -2,6 +2,11 @@
 
 This project follows semantic versioning for tagged releases. The v0.1.0 release is an **early functional milestone**, not a claim of complete OpenAPI conformity.
 
+## [1.18.0] — 2026-12-03
+
+- **New package name: `sdk-generator/sdk-generator`.** The repository moved to the [sdk-generator](https://github.com/sdk-generator) organization. Install it with `composer require --dev sdk-generator/sdk-generator`; the package declares `replace: dmorenof/sdk-generator`. `dmorenof/sdk-generator` is abandoned in favour of the new name. The namespace (`Dmorenof\\SdkGenerator\\`) is unchanged.
+- **Generated SDKs require `sdk-generator/sdk-runtime` `^1.15.0`** (the new name of `dmorenof/sdk-runtime`). Regenerate, or change the name in the SDK's `composer.json`; nothing else changes in the generated code.
+
 ## [1.17.0] — 2026-12-03
 
 - **New input: RAML 1.0 and 0.8.** `bin/generate-sdk.php` recognises a RAML document by its first line and reads it as the OpenAPI 3.1 document it describes (`Parsing\RamlDocument`), so the audit, repairs, `--strict`, `--inspect` and the emitted SDK are the ones of any contract. `!include` (confined to the document's folder), libraries (`uses`), traits and resource types with parameters and `<<name | !function>>`, extensions and overlays are applied; RAML types become JSON Schema (named types as components, `Book[]`, `A | nil`, `string?`, inheritance as `allOf` and so as class inheritance in the SDK, required unless `?`), JSON schemas are kept with their `definitions` as components, and OAuth 2.0, Basic and single-header/query API key schemes map to OpenAPI ones. What has no equivalent (OAuth 1.0, Digest, discriminators, XML schemas) is a `raml_conversion` warning. See [docs/RAML.md](docs/RAML.md). Checked against the 30 examples of raml-org/raml-examples (all strictly accepted) and the valid API documents of the RAML 1.0 TCK (521 of 532 strictly accepted); fixtures `tests/fixtures/raml-library/` (1.0) and `library-raml08.raml` (0.8) are tested in `RamlDocumentTest` and analysed at PHPStan max in `ci/analyse-generated.sh`.

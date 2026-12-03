@@ -2,7 +2,7 @@
 
 For an overview of everything the generator and the runtime do, read [Everything it can do](CAPABILITIES.md) first; this page is the detailed boundary.
 
-**Runtime dependency: sdk-runtime ^1.14.1. Support remains bounded today; this is not yet full OpenAPI/JSON Schema conformance. Full coverage is the goal: the remaining boundaries below are pending work, not design choices.**
+**Runtime dependency: sdk-runtime ^1.15.0. Support remains bounded today; this is not yet full OpenAPI/JSON Schema conformance. Full coverage is the goal: the remaining boundaries below are pending work, not design choices.**
 
 ## Current verified coverage
 
@@ -40,8 +40,8 @@ The sections below record the limits of their original releases. Later milestone
 
 ## Polymorphic models (since 0.3.0)
 
-Generator 0.3.0 ([PR #19](https://github.com/dmorenof/sdk-generator/pull/19)) is
-coordinated with runtime 0.4.0 ([PR #6](https://github.com/dmorenof/sdk-runtime/pull/6)).
+Generator 0.3.0 ([PR #19](https://github.com/sdk-generator/sdk-generator/pull/19)) is
+coordinated with runtime 0.4.0 ([PR #6](https://github.com/sdk-generator/sdk-runtime/pull/6)).
 This historical milestone originally introduced stable runtime dependencies; current packages use `^0.31.0`;
 installation no longer depends on a development branch.
 
