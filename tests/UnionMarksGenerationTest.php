@@ -85,12 +85,15 @@ final class UnionMarksGenerationTest extends TestCase
         self::assertInstanceOf(\Example\MarksSdk\DTOs\AlphaOrder::class, $order->matchedVariants()[0]);
     }
 
-    public function testBranchesNothingTellsApartAreKeptAsAnUntypedObjectWithAWarning(): void
+    public function testBranchesNothingTellsApartStillBuildAModelOfTheContract(): void
     {
         $warning = array_values(array_filter(self::$warnings, static fn (array $w): bool => str_contains($w['where'], 'ErrorChoice')));
         self::assertCount(1, $warning);
-        self::assertStringContainsString('untyped object', $warning[0]['message']);
-        $error = \Dmorenof\SdkRuntime\DTO::readingResponse(static fn () => \Example\MarksSdk\DTOs\OneOfErrorChoice::fromValue((object) ['requestError' => (object) []]));
-        self::assertSame(\stdClass::class, $error->matchedVariants()[0]::class);
+        self::assertStringContainsString('declares most of its members', $warning[0]['message']);
+        $read = static fn (object $value) => \Dmorenof\SdkRuntime\DTO::readingResponse(static fn () => \Example\MarksSdk\DTOs\OneOfErrorChoice::fromValue($value));
+        self::assertInstanceOf(\Example\MarksSdk\DTOs\PlatformError::class, $read((object) ['requestError' => (object) []])->matchedVariants()[0]);
+        self::assertInstanceOf(\Example\MarksSdk\DTOs\CamaraError::class, $read((object) ['status' => 403, 'code' => 'DENIED'])->matchedVariants()[0]);
+        // Nothing in the value points either way: the first branch of the contract.
+        self::assertInstanceOf(\Example\MarksSdk\DTOs\PlatformError::class, $read((object) [])->matchedVariants()[0]);
     }
 }

@@ -878,8 +878,8 @@ final class PhpContractEmitter
             if ($nullBranch) {
                 $selector[] = ['json' => ['null']];
             }
-            $source .= '    protected const array SELECTOR = ' . PhpLiteral::export($selector) . ";\n";
             $fallback = $this->unionFallback($schema, $selector, $unionMapping !== null, $fqcn);
+            $source .= '    protected const array SELECTOR = ' . PhpLiteral::export($selector) . ";\n";
             if ($fallback !== null) {
                 $source .= '    protected const string FALLBACK = ' . $fallback . "::class;\n";
             }
@@ -978,6 +978,8 @@ final class PhpContractEmitter
             if ($fixed !== []) {
                 $signature['enum'] = $fixed;
             }
+            // What it declares: kept (as `members`) only for a branch that its marks cannot tell apart, see unionFallback().
+            $signature['_members'] = array_map(static fn ($property): string => $property->wireName, $schema->properties);
             return $signature;
         }
         $rules = array_diff_key($schema->validation, ['schema' => true]);
@@ -1023,12 +1025,16 @@ final class PhpContractEmitter
     }
 
     /**
-     * What a oneOf builds when a value carries the marks of more than one of its branches: the model they all extend (a Cat or a
-     * Dog that says neither is a Pet). Branches no mark tells apart and that share no model are reported; such a value is refused.
+     * How a oneOf decides between branches whose marks a value can carry at once. Each such object branch keeps the names of the
+     * members it declares (`members`): the runtime builds the branch that declares most of the value's members (a Cat that hunts is
+     * a Cat). When they declare as many, it builds the model they all extend (a Pet that says neither), else the first of them in
+     * the contract's order. A value always becomes a model of the contract; generation reports the union (`Union warning`).
+     * anyOf keeps every branch that fits, so it needs none of this.
      *
-     * @param list<array<string, mixed>> $selector
+     * @param list<array<string, mixed>> $selector Branch marks; `_members` is turned into `members` or removed.
+     * @return string|null The class of the shared model, if any.
      */
-    private function unionFallback(SchemaDefinition $schema, array $selector, bool $tagged, string $where): ?string
+    private function unionFallback(SchemaDefinition $schema, array &$selector, bool $tagged, string $where): ?string
     {
         $overlapping = [];
         foreach ($selector as $i => $left) {
@@ -1039,8 +1045,18 @@ final class PhpContractEmitter
                 }
             }
         }
-        if ($overlapping === [] || $schema->kind === SchemaKind::AnyOf) {
-            // anyOf allows several matches: a value that fits several branches keeps them all (see matchedVariants()).
+        if ($schema->kind === SchemaKind::AnyOf) {
+            $overlapping = [];
+        }
+        foreach ($selector as $index => &$signature) {
+            if (isset($overlapping[$index]) && isset($signature['_members']) && $signature['_members'] !== []) {
+                $signature['members'] = $signature['_members'];
+                sort($signature['members']);
+            }
+            unset($signature['_members']);
+        }
+        unset($signature);
+        if ($overlapping === []) {
             return null;
         }
         $names = [];
@@ -1052,25 +1068,19 @@ final class PhpContractEmitter
         }
         $shared = $this->sharedAncestor($names);
         $label = implode(', ', $names);
-        if ($shared !== null) {
-            $this->unionWarnings[] = ['where' => $where, 'message' => "No mark tells branches $label apart"
-                . ($tagged ? ' when the value carries no known tag' : '') . ": such a value is built as $shared, the model they extend."];
-            return $this->modelNames->fqcn($shared);
-        }
+        $when = $tagged ? ' when the value carries no known tag' : '';
+        $advice = 'Declare a discriminator, or a member of its own (required, or with values of its own) on each.';
         $objects = true;
         foreach (array_keys($overlapping) as $index) {
             $objects = $objects && ($selector[$index]['json'] ?? []) === ['object'];
         }
-        $advice = 'Declare a discriminator, or a member of its own (required, or with values of its own) on each.';
-        if ($objects) {
-            // Nothing in the contract says which object it is: the value is kept as the JSON object it is, untyped.
-            $this->unionWarnings[] = ['where' => $where, 'message' => "No mark tells branches $label apart and they extend no common model: "
-                . "a value that fits more than one of them is kept as an untyped object (\\stdClass). $advice"];
-            return '\\stdClass';
+        if (!$objects) {
+            $this->unionWarnings[] = ['where' => $where, 'message' => "No mark tells branches $label apart$when: a value that fits more than one of them is refused. $advice"];
+            return null;
         }
-        $this->unionWarnings[] = ['where' => $where, 'message' => "No mark tells branches $label apart and they extend no common model: "
-            . "a value that fits more than one of them is refused. $advice"];
-        return null;
+        $this->unionWarnings[] = ['where' => $where, 'message' => "No mark tells branches $label apart$when: a value that fits several is built as the one that declares most of its members, "
+            . ($shared !== null ? "or as $shared, the model they extend, when that does not decide." : 'or as the first of them when that does not decide.') . " $advice"];
+        return $shared !== null ? $this->modelNames->fqcn($shared) : null;
     }
 
     /**
