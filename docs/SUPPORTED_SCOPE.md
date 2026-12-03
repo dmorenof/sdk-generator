@@ -4,7 +4,8 @@
 
 ## Current verified coverage
 
-- Postman collections v2.1/v2.0 are converted to an OpenAPI 3.1 document before normalization, with the inferences listed in [POSTMAN.md](POSTMAN.md) reported as `postman_inference` warnings.
+- Media type ranges (`*/*`, `application/*`, `text/*`) that are a body's only representation are read as the concrete media type they cover ([MIME_MEDIA.md](MIME_MEDIA.md)).
+- Postman collections v2.1/v2.0 (with an optional exported environment) are converted to an OpenAPI 3.1 document before normalization, with the inferences listed in [POSTMAN.md](POSTMAN.md) reported as `postman_inference` warnings.
 - Swagger 2.0, OpenAPI 3.0.x and 3.1.x use the same normalization/emission path for the tested JSON/YAML subset. Strict inspection rejects known unsupported execution and does not silently enable it.
 - Canonical local scalar/object/enum/map/array/composition aliases, recursive object graphs, JSON Pointer URI/~0/~1 schema decoding and explicit opt-in local file bundles are supported. Alias components reuse canonical types without extra wrappers; pure cycles, missing targets and excessive chain depth fail.
 - Compatible single-parent object allOf uses PHP inheritance. Discriminators select classes independently of validity. Existing composition wrappers validate the original JSON snapshot and count every branch: oneOf requires exactly one match, anyOf at least one. Equivalent aliases do not hide ambiguity.
@@ -23,7 +24,7 @@
 - Remote/dynamic/general reference scopes, arbitrary schema locations, IDs/anchors/dynamic references and general validation siblings of schema $ref remain incomplete. String inspection remains offline; local file loading is explicit.
 - Native object/array type-set alternatives, general non-object allOf/intersections, general not/conditional vocabularies and complex const remain outside the bounded schema implementation. PHP numeric precision and existing composition limits still apply.
 - Nested/unconstrained HTTP structures, structured/JSON cookies, advanced multipart headers/explode behavior, non-seekable inputs and general nullable collection-item support remain limited. See each serializer's contract.
-- Wildcard MIME selection, incompatible representation negotiation, structured XML/CSV models and charset transcoding remain pending. Binary schemas retain their bounded rules. Binary error bodies remain buffered in HttpResponse; legacy custom transports materialize string bodies.
+- Media ranges other than `*/*`, `application/*`, `application/*+json` and `text/*`, incompatible representation negotiation, structured XML/CSV models and charset transcoding remain pending. Binary schemas retain their bounded rules. Binary error bodies remain buffered in HttpResponse; legacy custom transports materialize string bodies.
 - Declared response header schemas are preserved but are not generally validated/exposed through a typed response wrapper. General cookie persistence, redirect policy and protocol edge cases remain pending.
 - Relative servers, named variable-binding APIs and dynamic server selection and live authenticated Casafari migration are not completed. No production migration or authenticated acceptance is claimed by mock/TCP tests.
 

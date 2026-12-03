@@ -19,7 +19,7 @@ El workflow `Live public APIs` genera un SDK desde la especificación **sin modi
 - [ ] **Referencias:** remotas o dinámicas, ubicaciones arbitrarias de esquema, `$id`/`$anchor`/referencias dinámicas y hermanos de validación generales de un `$ref`. (Se acepta un `default` junto a un `allOf` de una sola rama y un `type` que repite el del esquema referenciado junto a un `$ref`; otras aserciones —`format`, `nullable`, `enum`, un `type` distinto— se rechazan.)
 - [ ] **Esquemas:** uniones nativas de objeto/array, `allOf` general que no sea de objetos, `not` y vocabularios condicionales generales, `const` complejo.
 - [ ] **Parámetros HTTP:** estructuras anidadas o sin restringir, cookies estructuradas/JSON, cabeceras avanzadas de multipart y comportamiento de `explode`, entradas no seekables.
-- [ ] **Medios:** comodines MIME, negociación entre representaciones incompatibles, modelos XML/CSV estructurados, transcodificación de charsets, errores binarios sin buffer completo.
+- [ ] **Medios:** rangos MIME que no sean `*/*`, `application/*` o `text/*` (estos ya se leen como JSON, binario o texto), negociación entre representaciones incompatibles, modelos XML/CSV estructurados, transcodificación de charsets, errores binarios sin buffer completo.
 - [ ] **Formularios y multipart:** el cuerpo ha de ser un objeto plano; si no dice nada de `additionalProperties` se construye con sus campos declarados, y si lo declara abierto (`true` o un esquema) se rechaza ([docs/FORMS.md](docs/FORMS.md)).
 - [ ] **Cabeceras de respuesta:** los esquemas declarados se conservan pero no se validan ni se exponen en un envoltorio de respuesta tipado.
 - [ ] **Servidores:** variables con nombre y selección dinámica de servidor más allá de lo que expone el runtime.
@@ -33,8 +33,8 @@ Y lo que se sabe de la última sesión:
 
 Objetivo del proyecto: leer todo tipo de especificaciones. Hoy: Swagger 2.0, OpenAPI 3.0/3.1/3.2 y, desde la 1.16.0, **colecciones Postman v2.1/v2.0** ([docs/POSTMAN.md](docs/POSTMAN.md)).
 
-- [ ] **Postman, lo que falta:** leer un fichero de entorno (`--postman-environment=`) para resolver variables que no están en la colección; autenticación `oauth1`, `digest`, `hawk`, `awsv4`, `ntlm` (hoy se genera sin ella y avisa); nombres mejores para modelos de sobres repetidos (`Data`, `Data2` en la colección de Twitter); probar con más colecciones reales y contra un servidor.
-- [ ] **Segmentos de ruta numéricos:** `/status/404` falla con «PHP identifier must begin with a Latin letter: 404». No es de Postman: cualquier contrato con un segmento literal numérico falla igual (visto con la colección de ejemplo de Newman).
+- [ ] **Postman, lo que falta:** autenticación `oauth1`, `digest`, `hawk`, `awsv4`, `ntlm` (hoy se genera sin ella y avisa; el runtime no tiene ninguna de ellas); probar con más colecciones reales y contra un servidor. Hecho en la rama sin publicar: fichero de entorno (`--postman-environment=`) y sobres nombrados por lo que envuelven (`Book`, `BookEnvelope` en vez de `Data`, `Data2`).
+- [x] **Segmentos de ruta numéricos:** `/status/404` fallaba con «PHP identifier must begin with a Latin letter: 404». Era solo de Postman (el nombre del recurso para los modelos); un contrato OpenAPI con `/status/404` ya generaba `Status\Resource404`. Arreglado en la rama sin publicar.
 - [ ] RAML, API Blueprint, AsyncAPI, GraphQL, WSDL, gRPC: sin empezar.
 
 ## Cobertura medida con especificaciones oficiales

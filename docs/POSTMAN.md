@@ -37,8 +37,21 @@ A collection says what a request looked like once, not what the API accepts. Wha
 - **No property is required**, since an example shows what was sent once, not what must be. A value that was `null` in one example and a string in another is a nullable string; a value that was only ever `null` is left untyped; an integer in one and a decimal in another is a number; an empty list says nothing about its items.
 - **Objects with the same properties are one model.** A book that a list holds, one request returns and another creates becomes one `Book` class, the union of what every example showed. It is named after the resource of the path where it is the whole body (`/books/{id}` gives `Book`), otherwise after the property that holds it (`author` gives `Author`). Two objects with the same property names in unrelated places also share a class. Objects seen once stay inline, and the generator names them as it does for any contract.
 
+### Environments
+
+A collection often leaves `{{baseUrl}}` or `{{apiKey}}` to an environment. Pass the exported environment (or globals) file and its enabled values fill and override the collection's variables, as when Postman runs the collection with it:
+
+```bash
+php bin/generate-sdk.php --postman-environment=Production.postman_environment.json My\ API.postman_collection.json build/my-sdk acme/my-sdk
+```
+
+A variable the environment leaves empty keeps the collection's value. Only the server URL and the token URL of OAuth2 are read from variables; no value of a variable (a key, a token) is written into the SDK.
+
+### Envelopes
+
+When an API wraps its answers (`{"data": {...}, "meta": {...}}`), the payload is named after the resource and the envelope after it: `GET /books/{id}` gives `Book` and `BookEnvelope`, a list `BookListEnvelope`. The envelope of a book and the one of a loan are two classes. The payload is the property called `data`, `result`, `results`, `items`, `payload`, `response`, `record`, `records`, `content`, `body`, `value`, `values`, `entries` or `rows` that holds an object or a list of objects.
+
 ## Limits
 
 - Postman Collection v1 and the draft formats before v2.0 are refused: export the collection as v2.1.
-- An environment file is not read: a variable defined only there is unknown, so a server that depends on it needs `--server`.
-- Names inferred from examples can be poor (`Data`, `Data2`) when an API wraps every answer in the same envelope; an OpenAPI contract, when the API publishes one, gives better names.
+- Names inferred from examples follow the resource of the path and the property that holds an object; an OpenAPI contract, when the API publishes one, gives better names.

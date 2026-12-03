@@ -62,9 +62,10 @@ final class MimeMediaGenerationTest extends TestCase {
     public function testSwaggerFileMimeAndUnsupportedStructuredRawContracts(): void {
         $document = ['swagger' => '2.0', 'host' => 'example.test', 'schemes' => ['https'], 'info' => ['title' => 'MIME API', 'version' => '1'], 'produces' => ['image/png'], 'paths' => ['/image' => ['get' => ['responses' => ['200' => ['description' => 'Image', 'schema' => ['type' => 'file']]]]]]];
         self::assertStringContainsString("'responseMediaType' => 'image/png'", self::files($document)['src/Resources/Image.php']);
+        // A `text/*` range is served as text/plain now (MediaRangesGenerationTest); an `image/*` range with a model is not.
         foreach (['wildcard', 'object', 'ambiguous'] as $case) {
             $document = self::document();
-            if ($case === 'wildcard') { $document['paths']['/csv']['post']['requestBody']['content'] = ['text/*' => ['schema' => ['type' => 'string']]]; }
+            if ($case === 'wildcard') { $document['paths']['/csv']['post']['requestBody']['content'] = ['image/*' => ['schema' => ['type' => 'string']]]; }
             elseif ($case === 'object') { $document['paths']['/xml']['post']['requestBody']['content']['application/xml']['schema'] = ['type' => 'object', 'properties' => ['id' => ['type' => 'integer']]]; }
             else { $document['paths']['/xml']['post']['requestBody']['content']['text/csv'] = ['schema' => ['type' => 'string']]; }
             try { self::files($document); self::fail('Unsupported raw contract accepted.'); } catch (\InvalidArgumentException) { self::assertTrue(true); }

@@ -50,7 +50,7 @@ final class DocumentInspector
             if (!is_array($document) || array_is_list($document)) {
                 throw new \InvalidArgumentException('API specification must be an object.');
             }
-            $diagnostics = (new ContractAuditor())->audit(\Dmorenof\SdkGenerator\Parsing\EnumUnions::collapse($document), $sourceName);
+            $diagnostics = (new ContractAuditor())->audit(\Dmorenof\SdkGenerator\Parsing\MediaRanges::resolve(\Dmorenof\SdkGenerator\Parsing\EnumUnions::collapse($document)), $sourceName);
             $normalizer = new SpecificationNormalizer(repair: true);
             $contract = $format === 'yaml' ? $normalizer->fromYaml($source) : $normalizer->fromJson($source);
             $normalized = true;
