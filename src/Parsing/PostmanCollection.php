@@ -289,6 +289,11 @@ final class PostmanCollection
                         $literal = array_values(array_filter(explode('/', $path), static fn (string $part): bool => $part !== '' && !str_contains($part, '{')));
                         $resource = self::singular(self::pascal(end($literal) ?: 'Resource', 'Resource'));
                         $operation['responses'][$status]['content'][$media]['schema'] = ['title' => $resource . 'OrList', 'oneOf' => [$before, $after]];
+                    } elseif ($before === null && $after !== null) {
+                        $operation['responses'][$status]['content'][$media] = $representation;
+                    } elseif (($before !== null && $after !== null) && !isset($before['oneOf'])) {
+                        // Another answer of the same shape (Rick and Morty's last page, whose `next` is null) is one more example.
+                        $operation['responses'][$status]['content'][$media]['schema'] = self::merge($before, $after);
                     }
                 }
             }

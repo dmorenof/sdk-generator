@@ -121,14 +121,17 @@ final class RealApiInputsTest extends TestCase
     public function testRepeatedPostmanRequestsAndIdentifierLists(): void
     {
         $document = self::postman([
-            self::request('All characters', 'GET', 'https://shop.test/api/character'),
-            self::request('Filter characters', 'GET', 'https://shop.test/api/character?name=rick&status=alive'),
+            self::request('All characters', 'GET', 'https://shop.test/api/character', [['body' => '{"info":{"next":"https://shop.test/api/character?page=2"}}']]),
+            self::request('Filter characters', 'GET', 'https://shop.test/api/character?name=rick&status=alive', [['body' => '{"info":{"next":null}}']]),
             self::request('One character', 'GET', 'https://shop.test/api/character/2', [['body' => '{"id":2,"name":"Morty"}']]),
             self::request('Several characters', 'GET', 'https://shop.test/api/character/1,183', [['body' => '[{"id":1,"name":"Rick"},{"id":183,"name":"Johnny"}]']]),
             self::request('A status', 'GET', 'https://shop.test/api/status/404'),
         ]);
 
         self::assertSame(['name', 'status'], array_column($document['paths']['/api/character']['get']['parameters'], 'name'), 'a second request adds its query');
+        $page = $document['paths']['/api/character']['get']['responses']['200']['content']['application/json']['schema'];
+        $info = $document['components']['schemas'][substr($page['properties']['info']['$ref'] ?? '#/components/schemas/', 21)] ?? $page['properties']['info'];
+        self::assertSame(['string', 'null'], $info['properties']['next']['type'], 'the answer of the second request is one more example');
         self::assertArrayHasKey('/api/character/{characterId}', $document['paths']);
         $parameter = $document['paths']['/api/character/{characterId}']['get']['parameters'][0];
         self::assertSame(['type' => 'array', 'items' => ['type' => 'integer']], $parameter['schema'], 'seen with a list, the identifier is a list');
