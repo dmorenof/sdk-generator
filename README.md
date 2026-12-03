@@ -41,7 +41,7 @@ Real examples: 20 SDKs published from real APIs, from [frankfurter-sdk](https://
 
 ## Requirements
 
-PHP 8.4 or newer, Composer 2.2 or newer. Generated SDKs require PHP 8.4 and `sdk-generator/sdk-runtime` `^1.15.0`.
+PHP 8.4 or newer, Composer 2.2 or newer. Generated SDKs require PHP 8.4 and `sdk-generator/sdk-runtime` `^1.16.0`.
 
 ```bash
 composer require --dev sdk-generator/sdk-generator

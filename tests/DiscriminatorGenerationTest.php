@@ -14,10 +14,10 @@ final class DiscriminatorGenerationTest extends TestCase
         return json_decode(file_get_contents(__DIR__ . '/fixtures/pets-discriminator-openapi30.json'), true, 512, JSON_THROW_ON_ERROR);
     }
 
-    private static function load(array $source, string $namespace): array
+    private static function load(array $source, string $namespace, bool $unionSchemas = false): array
     {
         $contract = (new SpecificationNormalizer())->fromJson(json_encode($source, JSON_THROW_ON_ERROR));
-        $files = (new PhpExecutableEmitter($namespace, 'example/discriminated-pets'))->emit($contract);
+        $files = (new PhpExecutableEmitter($namespace, 'example/discriminated-pets', unionSchemas: $unionSchemas))->emit($contract);
         spl_autoload_register(static function (string $class) use ($files, $namespace): void {
             if (str_starts_with($class, $namespace . '\\')) {
                 $file = 'src/' . str_replace('\\', '/', substr($class, strlen($namespace) + 1)) . '.php';
@@ -37,10 +37,12 @@ final class DiscriminatorGenerationTest extends TestCase
             unset($ambiguous['components']['schemas'][$name]['allOf'][1]['properties']['pet_type']);
         }
         self::load($ambiguous, 'Example\\AmbiguousPets');
+        self::load($ambiguous, 'Example\\StrictAmbiguousPets', true);
         $mutable = $ambiguous;
         $mutable['components']['schemas']['Dog']['allOf'][1]['required'] = ['bark'];
         $mutable['components']['schemas']['Cat']['allOf'][1]['required'] = ['hunts'];
         self::load($mutable, 'Example\\MutablePets');
+        self::load($mutable, 'Example\\StrictMutablePets', true);
         $enums = self::source();
         $enums['components']['schemas']['Pet']['properties']['pet_type']['enum'] = ['Dog', 'Cat', 'canine', 'feline'];
         self::load($enums, 'Example\\EnumPets');
@@ -139,11 +141,43 @@ final class DiscriminatorGenerationTest extends TestCase
         self::assertSame('canine', $serialized->pet_type);
     }
 
-    public function testOneOfCannotUseDiscriminatorToHideTwoValidBranches(): void
+    public function testDeclaredDiscriminatorChoosesBetweenBranchesNoMarkTellsApart(): void
+    {
+        $choice = \Example\AmbiguousPets\DTOs\OneOfPetChoice::fromValue((object) ['pet_type' => 'Dog', 'bark' => true, 'hunts' => true]);
+        self::assertCount(1, $choice->matchedVariants());
+        self::assertInstanceOf(\Example\AmbiguousPets\DTOs\Dog::class, $choice->matchedVariants()[0]);
+    }
+
+    public function testWithoutATagTheSharedParentIsBuilt(): void
+    {
+        // Dog and Cat extend Pet, nothing tells them apart and nobody declared a discriminator: the value is a Pet.
+        $untagged = self::source();
+        foreach (['Dog', 'Cat'] as $name) {
+            unset($untagged['components']['schemas'][$name]['allOf'][1]['properties']['pet_type']);
+        }
+        unset($untagged['components']['schemas']['Pet']['discriminator'], $untagged['components']['schemas']['PetChoice']['discriminator']);
+        $files = self::load($untagged, 'Example\\UntaggedPets');
+        self::assertStringContainsString('FALLBACK = \\Example\\UntaggedPets\\DTOs\\Pet::class', $files['src/DTOs/OneOfPetChoice.php']);
+        $choice = \Example\UntaggedPets\DTOs\OneOfPetChoice::fromValue((object) ['pet_type' => 'parrot', 'name' => 'Polly']);
+        self::assertSame(\Example\UntaggedPets\DTOs\Pet::class, $choice->matchedVariants()[0]::class);
+        self::assertSame('Polly', $choice->jsonSerialize()->name);
+    }
+
+    public function testBranchesTellApartByTheirTagValuesNeedNoFallback(): void
+    {
+        $files = self::load(self::source(), 'Example\\MarkedPets');
+        self::assertStringContainsString("'pet_type' => [", $files['src/DTOs/OneOfPetChoice.php']);
+        self::assertStringNotContainsString('FALLBACK', $files['src/DTOs/OneOfPetChoice.php']);
+        self::assertStringNotContainsString('SCHEMA_DEFINITIONS', $files['src/DTOs/OneOfPetChoice.php']);
+        $cat = \Example\MarkedPets\DTOs\OneOfPetChoice::fromValue((object) ['pet_type' => 'Cat']);
+        self::assertInstanceOf(\Example\MarkedPets\DTOs\Cat::class, $cat->matchedVariants()[0]);
+    }
+
+    public function testWholeSchemasCannotLetTheDiscriminatorHideTwoValidBranches(): void
     {
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionMessage('found 2');
-        \Example\AmbiguousPets\DTOs\OneOfPetChoice::fromValue((object) ['pet_type' => 'Dog', 'bark' => true, 'hunts' => true]);
+        \Example\StrictAmbiguousPets\DTOs\OneOfPetChoice::fromValue((object) ['pet_type' => 'Dog', 'bark' => true, 'hunts' => true]);
     }
 
     public function testOneOfRejectsZeroValidBranches(): void
@@ -177,9 +211,19 @@ final class DiscriminatorGenerationTest extends TestCase
         $dog->validate();
     }
 
-    public function testMutationThatIntroducesAnotherValidBranchFailsOneOf(): void
+    public function testMutationThatKeepsTheBranchMarksSerializesUnderTheTag(): void
     {
         $choice = \Example\MutablePets\DTOs\OneOfPetChoice::fromValue((object) ['pet_type' => 'Dog', 'bark' => true]);
+        $choice->matchedVariants()[0]->setAdditionalProperty('hunts', true);
+        self::assertTrue($choice->jsonSerialize()->hunts);
+        unset($choice->matchedVariants()[0]->bark);
+        $this->expectException(\UnexpectedValueException::class);
+        $choice->jsonSerialize();
+    }
+
+    public function testMutationThatIntroducesAnotherValidBranchFailsOneOfWithWholeSchemas(): void
+    {
+        $choice = \Example\StrictMutablePets\DTOs\OneOfPetChoice::fromValue((object) ['pet_type' => 'Dog', 'bark' => true]);
         $choice->matchedVariants()[0]->setAdditionalProperty('hunts', true);
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionMessage('found 2');
@@ -246,10 +290,20 @@ final class DiscriminatorGenerationTest extends TestCase
         $http = new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\MockHandler([
             new \GuzzleHttp\Psr7\Response(200, ['Content-Type' => 'application/json'], '{"pet_type":"Dog"}'),
         ]))]);
-        $client = \Example\AmbiguousPets\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://example.test', $http));
+        $client = \Example\StrictAmbiguousPets\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://example.test', $http));
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionMessage('found 2');
-        $client->resource(\Example\AmbiguousPets\Resources\Choice::class)->get();
+        $client->resource(\Example\StrictAmbiguousPets\Resources\Choice::class)->get();
+    }
+
+    public function testResponseHydrationFollowsTheTagWhenNoMarkTellsBranchesApart(): void
+    {
+        $http = new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\MockHandler([
+            new \GuzzleHttp\Psr7\Response(200, ['Content-Type' => 'application/json'], '{"pet_type":"Dog"}'),
+        ]))]);
+        $client = \Example\AmbiguousPets\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://example.test', $http));
+        $choice = $client->resource(\Example\AmbiguousPets\Resources\Choice::class)->get();
+        self::assertInstanceOf(\Example\AmbiguousPets\DTOs\Dog::class, $choice->matchedVariants()[0]);
     }
 
     public function testDirectionalSerializationKeepsInheritedMetadataWithinComposition(): void
@@ -290,10 +344,19 @@ final class DiscriminatorGenerationTest extends TestCase
     {
         $source = self::source();
         $source['components']['schemas']['PetChoice']['discriminator']['mapping']['Cat'] = 'Dog';
-        self::load($source, 'Example\\ContradictoryPets');
+        self::load($source, 'Example\\ContradictoryPets', true);
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionMessage('does not match the original schema');
         \Example\ContradictoryPets\DTOs\OneOfPetChoice::fromValue((object) ['pet_type' => 'Cat']);
+    }
+
+    public function testExplicitMappingToABranchThatRefusesTheTagFails(): void
+    {
+        $source = self::source();
+        $source['components']['schemas']['PetChoice']['discriminator']['mapping']['Cat'] = 'Dog';
+        self::load($source, 'Example\\MarkedContradictoryPets');
+        $this->expectException(\UnexpectedValueException::class);
+        \Example\MarkedContradictoryPets\DTOs\OneOfPetChoice::fromValue((object) ['pet_type' => 'Cat']);
     }
 
     public function testExternalMappingFailsWithDiagnostic(): void
