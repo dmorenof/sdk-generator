@@ -147,7 +147,7 @@ final class SpecificationNormalizer
             throw new InvalidArgumentException('API specification must be a JSON object.');
         }
 
-        $document = EnumUnions::collapse($document);
+        $document = MediaRanges::resolve(EnumUnions::collapse($document));
         $dialect = $this->dialect($document);
         $this->jsonSchema31 = preg_match('/^3\.[12]\./', $document['openapi'] ?? '') === 1;
         if ($strict) {
@@ -939,12 +939,6 @@ final class SpecificationNormalizer
             return null;
         }
         $json = [];
-        // A contract whose only representation is `*/*` (Infobip's answers) with a schema describes JSON: when asked to repair, it is read so.
-        if ($this->policy->enabled() && isset($content['*/*']) && is_array($content['*/*']) && array_key_exists('schema', $content['*/*'])
-            && array_filter(array_keys($content), fn ($type): bool => is_string($type) && $this->isJsonMediaType($type)) === []) {
-            $this->policy->note($where, 'The only representation is */* with a schema: it was read as application/json.');
-            $content = ['application/json' => $content['*/*']] + $content;
-        }
         foreach ($content as $mediaType => $definition) {
             if (!is_string($mediaType) || !$this->isJsonMediaType($mediaType)) {
                 continue; // XML/text alternatives are not emitted by a JSON SDK.

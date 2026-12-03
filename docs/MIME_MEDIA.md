@@ -21,7 +21,14 @@ The shared Guzzle/PSR transport preserves streams and rewinding. Source and inst
 smoke transfer a 32 MiB PNG body and 32 MiB PDF response under PHP 16 MiB, alongside
 raw text, vendor JSON, mixed statuses and general error payloads.
 
-Stable dependency: sdk-runtime ^1.2.0. Wildcard media selection, incompatible
+Media type ranges: a body described only by `*/*`, `application/*` or
+`application/*+json` is JSON (`application/octet-stream` when its schema is binary),
+and `text/*` with a string schema is `text/plain`; Swagger `produces`/`consumes`
+ranges follow the same rule (`type: file` answers are bytes, `formData` fields a
+form). A range beside a concrete media type is ignored, and other ranges
+(`image/*`) are not selected. See `Parsing\MediaRanges`.
+
+Stable dependency: sdk-runtime ^1.2.0. Incompatible
 request representations, structured XML/CSV models and charset transcoding remain
 pending. Declared MIME parameters are preserved; opaque string bytes are supplied
 by the caller. Binary constraints retain their prior bounded schema restrictions,

@@ -90,7 +90,7 @@ Static route classes (`Users::...`) mirror the URL structure and share one confi
 
 ## Defective documents
 
-Published contracts often break the specification in ways that have one obvious reading: a path placeholder with no declared parameter, a `type: string` beside a `oneOf` of objects, an answer declared as `*/*`. Without `--strict` the generator mends what it can **without guessing**, generates the SDK and reports each repair as a `repaired_defect` diagnostic (printed on generation, listed by `--inspect`). With `--strict` the same document is refused. The repairs are listed in the [CHANGELOG](CHANGELOG.md) (1.15.0). A defect with no obvious reading is still an error.
+Published contracts often break the specification in ways that have one obvious reading: a path placeholder with no declared parameter, a `type: string` beside a `oneOf` of objects, a multipart body that is a single binary string. Without `--strict` the generator mends what it can **without guessing**, generates the SDK and reports each repair as a `repaired_defect` diagnostic (printed on generation, listed by `--inspect`). With `--strict` the same document is refused. The repairs are listed in the [CHANGELOG](CHANGELOG.md) (1.15.0). A defect with no obvious reading is still an error.
 
 ## Validation, in short
 
@@ -99,7 +99,7 @@ Every property that has rules gets a PHP 8.4 `set` hook in the generated model, 
 ## What is supported
 
 - Swagger 2.0, OpenAPI 3.0.x and 3.1.x, in JSON or YAML.
-- Postman collections v2.1 (and v2.0): read as the OpenAPI document they describe, with schemas inferred from the saved examples. See [Postman collections](docs/POSTMAN.md).
+- Postman collections v2.1 (and v2.0): read as the OpenAPI document they describe, with schemas inferred from the saved examples; `--postman-environment=env.json` resolves its variables with an exported environment. See [Postman collections](docs/POSTMAN.md).
 - Models, enums, typed collections, maps, discriminators, `allOf`/`oneOf`/`anyOf` within limits.
 - Path, query, header and cookie parameters; JSON, forms, multipart, text and binary bodies; exact/range/default response selection.
 - Security: API key, HTTP basic/bearer, OAuth2 and OpenID Connect (a token you supply, or a token provider such as `OAuth2ClientCredentials`) an OpenID Connect scheme's `openIdConnectUrl` (the generated client offers `Client::openIdDiscovery()`, which fetches the provider's endpoints) and, in OpenAPI 3.1, `mutualTLS` (a `ClientCertificate` the default Guzzle transport presents in the TLS handshake of the operations that require it), selected per operation. OAuth2 endpoints and scopes are not generated into the SDK.
