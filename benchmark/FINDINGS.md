@@ -1,5 +1,7 @@
 # Primeras conclusiones medidas: SDK PHP frente a OpenAPI Generator
 
+> **Histórico.** Esta página recoge la primera comparación exploratoria (octubre de 2026, contratos sintéticos, un SDK temprano sin transporte propio). Las mediciones actuales, sobre contratos reales y con el runtime completo, están en [Everything it can do](../docs/CAPABILITIES.md#8-faster-and-lighter-than-openapi-generator) y en [Why this runtime](https://github.com/dmorenof/sdk-runtime/blob/main/docs/why.md) del runtime.
+
 **Estado:** prueba exploratoria realizada y reproducida mediante GitHub Actions, 19 octubre 2026. [Ejecución verificada](https://github.com/dmorenof/sdk-generator/actions/runs/39321927932). [Datos brutos y código generado](https://github.com/dmorenof/sdk-generator/actions/runs/39321927932/artifacts/12220317031).
 
 ## Rendimiento durante ejecución — mismo HTTP simulado
