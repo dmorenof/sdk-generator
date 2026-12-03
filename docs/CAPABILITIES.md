@@ -148,6 +148,8 @@ Why: the engine lives once in the runtime instead of being copied into every SDK
 
 **Where it is not better.** The first call in a fresh process is about **1.25× slower** (3.83 ms against 3.07 ms; 1.24× with OPcache's file cache; the whole process 1.13×), because more files are compiled (36 against 26); `opcache.preload` brings it down to about 0.75 ms. The runtime is paid once, so a single very small API installs more (met.no alone). It needs PHP 8.4, and it covers less of OpenAPI. Method and every table: [Why this runtime](https://github.com/dmorenof/sdk-runtime/blob/main/docs/why.md), [audit](https://github.com/dmorenof/sdk-runtime/blob/main/docs/AUDIT.md).
 
+**Against the commercial generators.** Fern, Speakeasy and APIMatic, with what was measured (Fern and OpenAPI Generator on the same contract) and what comes from their documentation, including where they win: [Comparison with Fern, Speakeasy and APIMatic](COMPARISON.md).
+
 ## 9. Proven on real APIs
 
 Each of these is generated from the API's contract as published (or, where none is published, from one reconstructed from its documentation), passes PHPStan at its maximum level, and is published as its own Composer package:
