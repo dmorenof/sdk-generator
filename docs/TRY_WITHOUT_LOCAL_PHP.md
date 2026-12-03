@@ -2,7 +2,7 @@
 
 GitHub Actions creates **two complete, standalone PHP Composer SDK packages** from independent **synthetic** API contracts: Accounts and Catalog. Both are smoke-tested after independent Composer installation, with a Guzzle mock handler. The tests verify real GET/POST serialization and nested DTO/enum/typed collection hydration; they also exercise PSR-18/Guzzle injection and request/response middleware hooks.
 
-1. Open [Actions → Downloadable SDK previews](https://github.com/dmorenof/sdk-generator/actions/workflows/sdk-preview.yml).
+1. Open [Actions → Downloadable SDK previews](https://github.com/sdk-generator/sdk-generator/actions/workflows/sdk-preview.yml).
 2. Select the newest successful workflow run (the workflow also supports **Run workflow** from the default branch).
 3. Under **Artifacts**, download sdk-preview-accounts-php83 or sdk-preview-catalog-php83.
 4. Inspect the PHP source and generated composer.json directly in the ZIP. You **do not need PHP or Composer locally** to review it.

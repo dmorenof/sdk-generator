@@ -27,7 +27,7 @@ cd build/accounts-sdk
 composer install
 ~~~
 
-The generated package depends on typedarray/typedarray and a real Guzzle 7/PSR-18 HTTP transport. It does **not** depend on sdk-generator itself.
+The generated package depends on sdk-generator/typed-array and a real Guzzle 7/PSR-18 HTTP transport. It does **not** depend on sdk-generator itself.
 
 ## 3. Use typed endpoint methods with no HTTP setup
 
@@ -67,4 +67,4 @@ Route classes are under `Api`, mirror the route hierarchy, and extend `Client` t
 
 ## Verify without local PHP
 
-Open [Downloadable SDK previews](https://github.com/dmorenof/sdk-generator/actions/workflows/sdk-preview.yml) for the real GitHub Actions steps and downloadable source-only ZIP artifacts of Accounts and Catalog. See [TRY_WITHOUT_LOCAL_PHP.md](TRY_WITHOUT_LOCAL_PHP.md).
+Open [Downloadable SDK previews](https://github.com/sdk-generator/sdk-generator/actions/workflows/sdk-preview.yml) for the real GitHub Actions steps and downloadable source-only ZIP artifacts of Accounts and Catalog. See [TRY_WITHOUT_LOCAL_PHP.md](TRY_WITHOUT_LOCAL_PHP.md).

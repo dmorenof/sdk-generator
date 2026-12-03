@@ -37,7 +37,7 @@ Current audit coverage is bounded. General schema/dialect validation, source lin
 numbers, external URI resolution and complete structural/dialect validation remain
 pending. JSON Pointer inspection does not expand the normalizer's reference support.
 Literal Casafari path server overrides execute through stable
-[runtime v0.5.0](https://github.com/dmorenof/sdk-runtime/releases/tag/v0.5.0).
+[runtime v0.5.0](https://github.com/sdk-generator/sdk-runtime/releases/tag/v0.5.0).
 The generator and generated packages require `^0.9.0`; installation does not
 depend on a development branch.
 
@@ -108,7 +108,7 @@ an existing connection. URL keys ignore trailing slashes.
 
 Relative/template servers, variable expansion, explicit `servers: []` overrides and server URLs with
 credentials, query or fragment remain explicitly unsupported. This work does not
-choose dynamically between several declared servers. [Generator v0.4.0](https://github.com/dmorenof/sdk-generator/releases/tag/v0.4.0)
+choose dynamically between several declared servers. [Generator v0.4.0](https://github.com/sdk-generator/sdk-generator/releases/tag/v0.4.0)
 and runtime v0.5.0 contain the completed implementation. Future roadmap items
 remain tracked separately from these published capabilities.
 

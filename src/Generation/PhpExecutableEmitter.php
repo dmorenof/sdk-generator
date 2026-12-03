@@ -11,7 +11,7 @@ use Dmorenof\SdkGenerator\Contract\SecuritySchemeDefinition;
  *
  * It adds the instance client and executable resource methods to the contract
  * emitter. No API-specific rules are coded here. Transport, hydration,
- * validation and security are inherited from the shared dmorenof/sdk-runtime
+ * validation and security are inherited from the shared sdk-generator/sdk-runtime
  * package; the generator is never required at runtime.
  */
 final class PhpExecutableEmitter

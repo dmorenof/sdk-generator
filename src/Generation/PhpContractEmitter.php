@@ -21,7 +21,7 @@ final class PhpContractEmitter
 {
     /** Namespace of the shared runtime that generated SDKs build on. */
     public const RUNTIME_NAMESPACE = 'Dmorenof\\SdkRuntime';
-    public const RUNTIME_CONSTRAINT = '^1.14.1';
+    public const RUNTIME_CONSTRAINT = '^1.15.0';
     private ?PhpModelNameResolver $modelNames = null;
     /** @var array<string, ModelDefinition> */
     private array $modelDefinitions = [];
@@ -199,9 +199,9 @@ final class PhpContractEmitter
         $files['src/Api/OperationCatalog.php'] = $this->renderCatalog($contract);
         $manifest = [
             'name' => $this->packageName,
-            'description' => 'Contract-generated PHP SDK built on the shared dmorenof/sdk-runtime.',
+            'description' => 'Contract-generated PHP SDK built on the shared sdk-generator/sdk-runtime.',
             'type' => 'library',
-            'require' => ['dmorenof/sdk-runtime' => self::RUNTIME_CONSTRAINT, 'php' => '^8.4'],
+            'require' => ['sdk-generator/sdk-runtime' => self::RUNTIME_CONSTRAINT, 'php' => '^8.4'],
             'autoload' => ['psr-4' => [$this->namespace . '\\' => 'src/']],
         ];
         $files['composer.json'] = json_encode(
