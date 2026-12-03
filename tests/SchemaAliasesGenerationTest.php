@@ -80,7 +80,7 @@ final class SchemaAliasesGenerationTest extends TestCase {
         self::assertArrayNotHasKey('src/DTOs/PointerAlias.php', $files);
         self::assertStringContainsString('DTOs\\UserOneTwo', $files['src/Resources/Pointer.php']);
     }
-    public function testEquivalentAliasBranchesStillViolateOneOfExclusivity(): void {
+    public function testEquivalentAliasBranchesBuildTheirOneModel(): void {
         $document = self::document();
         $document['components']['schemas']['RecordChoice']['oneOf'] = [['$ref' => '#/components/schemas/ChildRecord'], ['$ref' => '#/components/schemas/ChildAlias']];
         $files = self::files($document, 'Example\\AmbiguousAliasSdk');
@@ -91,8 +91,10 @@ final class SchemaAliasesGenerationTest extends TestCase {
         };
         spl_autoload_register($loader);
         try {
-            try { \Example\AmbiguousAliasSdk\DTOs\OneOfRecordChoice::fromValue((object) ['id' => 1, 'name' => 'Alice']); self::fail('Equivalent aliases hid oneOf ambiguity.'); }
-            catch (\UnexpectedValueException) { self::assertTrue(true); }
+            // Two names for one model are one object: the value is built as that model, and the generator says so.
+            $choice = \Example\AmbiguousAliasSdk\DTOs\OneOfRecordChoice::fromValue((object) ['id' => 1, 'name' => 'Alice']);
+            self::assertCount(1, $choice->matchedVariants());
+            self::assertInstanceOf(\Example\AmbiguousAliasSdk\DTOs\ChildRecord::class, $choice->matchedVariants()[0]);
         } finally { spl_autoload_unregister($loader); }
     }
     public function testCyclicAndMissingAliasTargetsFailBeforeGeneration(): void {

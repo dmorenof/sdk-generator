@@ -12,7 +12,7 @@ For an overview of everything the generator and the runtime do, read [Everything
 - HTTP Archives (HAR 1.2) are read as the Postman collection their API calls make, with the inferences listed in [HAR.md](HAR.md) reported as `har_inference` warnings.
 - Swagger 2.0, OpenAPI 3.0.x and 3.1.x use the same normalization/emission path for the tested JSON/YAML subset. Strict inspection rejects known unsupported execution and does not silently enable it.
 - Canonical local scalar/object/enum/map/array/composition aliases, recursive object graphs, JSON Pointer URI/~0/~1 schema decoding and explicit opt-in local file bundles are supported. Alias components reuse canonical types without extra wrappers; pure cycles, missing targets and excessive chain depth fail.
-- Compatible single-parent object allOf uses PHP inheritance. Discriminators select classes independently of validity. Existing composition wrappers validate the original JSON snapshot and count every branch: oneOf requires exactly one match, anyOf at least one. Equivalent aliases do not hide ambiguity.
+- Compatible single-parent object allOf uses PHP inheritance. Composition wrappers recognize a branch by marks the generator computes (JSON type, required members, members limited to a few values, scalar rules), in this order: a declared discriminator with a known tag; the marks; for a oneOf whose branches no mark tells apart, the model they all extend (`FALLBACK`), with a `Union warning` at generation; with no such model, the generator warns and a value that fits several branches is refused. oneOf requires exactly one match, anyOf at least one. `--union-schemas` embeds every branch schema instead and checks the whole schema of each branch, as before.
 - OpenAPI 3.1 primitive type sets use native PHP unions. Boolean schemas and scalar/null const, numeric bounds/multiples, Unicode-aware string constraints, property counts and array rules are checked within their supported contexts. Named array aliases reuse native arrays or existing typed collections. Defaults are preserved as metadata and are not materialized into DTOs.
 - Required/readOnly/writeOnly behavior and JSON names are directional and recursive. Rules are checked where a value enters a model (assignment, hydration, typed collection mutations, `validate()`); a call only serializes and an answer is trusted (runtime decision D25). Existing shared enum/DTO/Map/TypedArray behavior is reused.
 - Supported HTTP parameters include scalar/list/flat-object form, deepObject, simple, label/matrix and Swagger delimiter formats, bounded allowReserved/allowEmptyValue, scalar cookies/API key cookies, and JSON/text parameter content. GetParams/PostParams keep path/query/header/cookie/body locations separate, including a query named body. Optional null wire parameters stay omitted; required ones cannot silently disappear.
@@ -58,13 +58,16 @@ installation no longer depends on a development branch.
 - `Pet::fromValue()` and shared runtime hydration dispatch to `Dog`/`Cat`, including
   nested properties, collections, maps and operation values. `new Pet(...)` keeps
   the explicitly constructed PHP class. Concrete subclasses do not redispatch.
-- Composition descriptors preserve the original branches, local references and
-  supported constraints. Matching evaluates an independent JSON snapshot before
-  hydration and ignores discriminator dispatch. `oneOf` requires exactly one
-  valid schema; `anyOf` permits several. Permitted extra fields of discriminated
-  families are preserved.
-- A single selected variant supplies serialized output after mutation, with
-  branch cardinality and discriminator identity checked again. Several `anyOf`
+- A union keeps an independent JSON snapshot and a small table of marks per
+  branch (no schema). A known discriminator tag picks the branch; otherwise each
+  branch whose marks the value carries is built, and what lies deeper is checked
+  by the branch's own type. `oneOf` requires exactly one match; `anyOf` permits
+  several. With `--union-schemas`, matching evaluates each whole branch schema
+  first and the discriminator cannot hide two valid branches. Permitted extra
+  fields of discriminated families are preserved.
+- A single selected variant supplies serialized output after mutation, with its
+  branch marks (or, with `--union-schemas`, branch cardinality) and
+  discriminator identity checked again. Several `anyOf`
   matches remain views of the original snapshot; concurrent edits to several
   views are not merged into an outbound payload.
 

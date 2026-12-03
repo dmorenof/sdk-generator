@@ -2,6 +2,12 @@
 
 This project follows semantic versioning for tagged releases. The v0.1.0 release is an **early functional milestone**, not a claim of complete OpenAPI conformity.
 
+## [Unreleased]
+
+- **anyOf/oneOf wrappers no longer embed schemas.** Each union class carried `BRANCH_SCHEMAS` and `SCHEMA_DEFINITIONS`, the descriptors of every schema its branches reach; in Stripe that was 1,698 classes holding 320 of the package's 395 MB, and one 1.3 MB class cost 11–14 ms of a first call. The generator now computes, for each branch, the marks that tell it apart and writes them as `SELECTOR`: the JSON types it accepts, the members an object must carry, the members limited to a few values (`object: customer`, `deleted: true`, a discriminator's own values) and a scalar's rules. The runtime picks a branch in this order: a declared discriminator with a known tag; the marks; for a oneOf whose branches no mark tells apart, the model they all extend (`FALLBACK`: a Cat or Dog that says neither is a Pet; two names of one model are that model). With no such model, generation prints a `Union warning` and a value that fits several branches is refused. Stripe regenerates at 88 MB (was 395 MB), with no class over 200 KB; first call of `GET /v1/customers/{id}` 14.5 → 5.0 ms without OPcache and 4.1 → 1.6 ms with its file cache, 6.3 → 1.3 MB of memory; 100 charges 40.5 → 8.0 ms first call and 2.7 → 1.8 ms warm (median of 9 fresh processes, PHP 8.4; both versions pick the same branches). A discriminated Pet oneOf resolves in 1.8 µs instead of 9 µs. Needs sdk-runtime ^1.15.0.
+- **Behavior change:** a declared discriminator now decides on its own. Before, a oneOf whose value also satisfied another branch's whole schema was refused even when the tag named one («found 2»). `--union-schemas` keeps the previous whole-schema check (and the larger classes).
+- New option `--union-schemas`.
+
 ## [1.18.0] — 2026-12-03
 
 - **New package name: `sdk-generator/sdk-generator`.** The repository moved to the [sdk-generator](https://github.com/sdk-generator) organization. Install it with `composer require --dev sdk-generator/sdk-generator`; the package declares `replace: dmorenof/sdk-generator`. `dmorenof/sdk-generator` is abandoned in favour of the new name. The namespace (`Dmorenof\\SdkGenerator\\`) is unchanged.

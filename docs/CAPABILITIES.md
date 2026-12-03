@@ -65,7 +65,7 @@ What a contract describes becomes ordinary PHP 8.4, without getters, setters or 
 | An array | A typed collection on [TypedArray](https://github.com/sdk-generator/typed-array) (`/** @extends TypedArray<User> */`, so PHPStan knows the items) |
 | `additionalProperties` | A typed `Map` |
 | `allOf` with one parent | PHP class inheritance; refinements of the parent are merged |
-| `oneOf` / `anyOf` | A union class that counts its branches (exactly one, at least one) and hydrates the matching one; discriminators pick the class directly |
+| `oneOf` / `anyOf` | A union class that recognizes its branch by a declared discriminator, or else by marks computed at generation (JSON type, required members, fixed values); branches nothing tells apart are built as the model they extend. No schema is embedded (`--union-schemas` embeds them for whole-schema checks) |
 | Type sets (`[string, integer]`) | Native PHP union types (`int\|string`) |
 | `readOnly` / `writeOnly` | Not required or not sent in the direction where they do not apply |
 | An operation | A static method on the class of its route (`Users::getById(88)`) and the same method on an instance client (`Client::connect($config)->resource(Users::class)`) |

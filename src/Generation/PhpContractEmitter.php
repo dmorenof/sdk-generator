@@ -57,6 +57,12 @@ final class PhpContractEmitter
      *
      * @return list<array{where: string, message: string}>
      */
+    /** @return list<array{where: string, message: string}> */
+    public function unionWarnings(): array
+    {
+        return $this->unionWarnings;
+    }
+
     public function repairs(): array
     {
         return [...$this->policy->notes(), ...array_map(
@@ -87,9 +93,17 @@ final class PhpContractEmitter
         'never', 'self', 'parent',
     ];
 
+    /** @var list<array{where: string, message: string}> Unions whose branches no mark tells apart, and what was done about them. */
+    private array $unionWarnings = [];
+
+    /**
+     * @param bool $unionSchemas Also embed every branch schema (and the schemas it reaches) in each anyOf/oneOf wrapper, so a value is
+     *                           checked against the whole schema of its branch. Off by default: a branch is recognized by its marks.
+     */
     public function __construct(
         private readonly string $namespace = 'Generated\\Sdk',
         private readonly string $packageName = 'example/generated-sdk',
+        private readonly bool $unionSchemas = false,
     ) {
         $this->policy = new \Dmorenof\SdkGenerator\Parsing\RepairPolicy(false);
         foreach (explode('\\', $this->namespace) as $component) {
@@ -847,6 +861,26 @@ final class PhpContractEmitter
                 : var_export($type, true);
         }
         $core = $schema->kind === SchemaKind::AnyOf ? 'AnyOf' : 'OneOf';
+        $unionMapping = $schema->discriminator !== null ? $this->discriminatorOrNull($schema, $fqcn) : null;
+        $source = $this->header($namespace)
+            . "final class $class extends \\" . self::RUNTIME_NAMESPACE . "\\$core\n{\n"
+            . '    protected const array TYPES = [' . implode(', ', $types) . "];\n";
+        if (!$this->unionSchemas) {
+            $selector = [];
+            foreach ($schema->branches as $branch) {
+                $selector[] = $this->branchSignature($branch);
+            }
+            $source .= '    protected const array SELECTOR = ' . PhpLiteral::export($selector) . ";\n";
+            $fallback = $this->unionFallback($schema, $selector, $unionMapping !== null, $fqcn);
+            if ($fallback !== null) {
+                $source .= '    protected const string FALLBACK = ' . $fallback . "::class;\n";
+            }
+            if ($unionMapping !== null && $schema->discriminator !== null) {
+                $source .= "    protected const string DISCRIMINATOR_PROPERTY = " . PhpLiteral::export($schema->discriminator->propertyName) . ";\n"
+                    . "    protected const array DISCRIMINATOR_MAPPING = " . PhpLiteral::export($unionMapping) . ";\n";
+            }
+            return $source . "}\n";
+        }
         $references = [];
         $branches = [];
         foreach ($schema->branches as $branch) {
@@ -861,17 +895,218 @@ final class PhpContractEmitter
             }
         }
         ksort($definitions);
-        $source = $this->header($namespace)
-            . "final class $class extends \\" . self::RUNTIME_NAMESPACE . "\\$core\n{\n"
-            . '    protected const array TYPES = [' . implode(', ', $types) . "];\n"
-            . '    protected const array BRANCH_SCHEMAS = ' . PhpLiteral::export($branches) . ";\n"
+        $source .= '    protected const array BRANCH_SCHEMAS = ' . PhpLiteral::export($branches) . ";\n"
             . '    protected const array SCHEMA_DEFINITIONS = ' . PhpLiteral::export($definitions) . ";\n";
-        $unionMapping = $schema->discriminator !== null ? $this->discriminatorOrNull($schema, $fqcn) : null;
         if ($unionMapping !== null && $schema->discriminator !== null) {
             $source .= "    protected const string DISCRIMINATOR_PROPERTY = " . PhpLiteral::export($schema->discriminator->propertyName) . ";\n"
                 . "    protected const array DISCRIMINATOR_MAPPING = " . PhpLiteral::export($unionMapping) . ";\n";
         }
         return $source . "}\n";
+    }
+
+    /**
+     * The marks a JSON value of one union branch carries, which the runtime checks instead of walking the branch's schema: the JSON
+     * types it may have, and for an object the members it must carry and those limited to a few values; for a scalar, its rules.
+     * What lies deeper is checked as the branch's own type is built.
+     *
+     * @return array<string, mixed>
+     */
+    private function branchSignature(SchemaDefinition $schema, int $depth = 0): array
+    {
+        $nullable = $schema->nullable;
+        if ($schema->kind === SchemaKind::Reference) {
+            try {
+                $schema = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
+            } catch (InvalidArgumentException) {
+                return [];
+            }
+            $nullable = $nullable || $schema->nullable;
+        }
+        if ($schema->kind === SchemaKind::AllOf) {
+            try {
+                $schema = $this->expandAllOf($schema, 'union branch');
+            } catch (InvalidArgumentException) {
+                return ['json' => ['object']];
+            }
+        }
+        if (in_array($schema->kind, [SchemaKind::AnyOf, SchemaKind::OneOf], true)) {
+            $json = $nullable ? ['null'] : [];
+            foreach ($schema->branches as $branch) {
+                $inner = $depth < 16 ? $this->branchSignature($branch, $depth + 1) : [];
+                if (!isset($inner['json'])) {
+                    return [];
+                }
+                $json = [...$json, ...$inner['json']];
+            }
+            $json = array_values(array_unique($json));
+            sort($json);
+            return ['json' => $json];
+        }
+        if ($schema->kind === SchemaKind::Mixed) {
+            return [];
+        }
+        $signature = ['json' => $nullable && $schema->kind !== SchemaKind::Null ? [$schema->kind->value, 'null'] : [$schema->kind->value]];
+        if ($schema->kind === SchemaKind::Object) {
+            $required = [];
+            $fixed = [];
+            foreach ($schema->properties as $property) {
+                // A member that travels one way only (readOnly, writeOnly) is not there in the other.
+                if ($property->required && !$property->schema->readOnly && !$property->schema->writeOnly) {
+                    $required[] = $property->wireName;
+                }
+                $values = $this->memberValues($property->schema);
+                if ($values !== null) {
+                    $fixed[$property->wireName] = $values;
+                }
+            }
+            sort($required);
+            ksort($fixed);
+            if ($required !== []) {
+                $signature['required'] = $required;
+            }
+            if ($fixed !== []) {
+                $signature['enum'] = $fixed;
+            }
+            return $signature;
+        }
+        $rules = array_diff_key($schema->validation, ['schema' => true]);
+        if ($schema->pattern !== null) {
+            $rules['pattern'] = $schema->pattern;
+        }
+        if ($schema->enumValues !== []) {
+            $rules['enum'] = $nullable ? [...$schema->enumValues, null] : $schema->enumValues;
+        }
+        if ($rules !== []) {
+            $signature['rules'] = $rules;
+        }
+        return $signature;
+    }
+
+    /** @return list<string|int|float|bool>|null The few values a member may take (an enum or a const), if it is limited to them. */
+    private function memberValues(SchemaDefinition $schema): ?array
+    {
+        try {
+            $schema = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+        if ($schema->nullable) {
+            return null;
+        }
+        $values = $schema->enumValues;
+        if ($values === [] && is_string($schema->validation['jsonSchema'] ?? null)) {
+            $rule = json_decode($schema->validation['jsonSchema'], true);
+            if (is_array($rule) && count($rule) === 1) {
+                $values = array_key_exists('const', $rule) ? [$rule['const']] : (is_array($rule['enum'] ?? null) ? $rule['enum'] : []);
+            }
+        }
+        if ($values === [] || count($values) > 32) {
+            return null;
+        }
+        foreach ($values as $value) {
+            if (!is_scalar($value)) {
+                return null;
+            }
+        }
+        return array_values($values);
+    }
+
+    /**
+     * What a oneOf builds when a value carries the marks of more than one of its branches: the model they all extend (a Cat or a
+     * Dog that says neither is a Pet). Branches no mark tells apart and that share no model are reported; such a value is refused.
+     *
+     * @param list<array<string, mixed>> $selector
+     */
+    private function unionFallback(SchemaDefinition $schema, array $selector, bool $tagged, string $where): ?string
+    {
+        $overlapping = [];
+        foreach ($selector as $i => $left) {
+            foreach ($selector as $j => $right) {
+                if ($j > $i && !self::signaturesExclusive($left, $right)) {
+                    $overlapping[$i] = true;
+                    $overlapping[$j] = true;
+                }
+            }
+        }
+        if ($overlapping === [] || $schema->kind === SchemaKind::AnyOf) {
+            // anyOf allows several matches: a value that fits several branches keeps them all (see matchedVariants()).
+            return null;
+        }
+        $names = [];
+        foreach (array_keys($overlapping) as $index) {
+            $branch = $schema->branches[$index];
+            $names[] = $branch->kind === SchemaKind::Reference
+                ? (\Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($branch, array_values($this->modelDefinitions)) ?? '#' . ($index + 1))
+                : '#' . ($index + 1);
+        }
+        $shared = $this->sharedAncestor($names);
+        $label = implode(', ', $names);
+        if ($shared !== null) {
+            $this->unionWarnings[] = ['where' => $where, 'message' => "No mark tells branches $label apart"
+                . ($tagged ? ' when the value carries no known tag' : '') . ": such a value is built as $shared, the model they extend."];
+            return $this->modelNames->fqcn($shared);
+        }
+        $this->unionWarnings[] = ['where' => $where, 'message' => "No mark tells branches $label apart and they extend no common model: "
+            . 'a value that fits more than one of them is refused. Declare a discriminator, a const member or a required member of its own on each.'];
+        return null;
+    }
+
+    /**
+     * Whether no JSON value can carry the marks of both branches: they accept no JSON type in common, or a member one of them requires
+     * takes values in each that the other never allows, or each requires a member the other does not (the usual "own field" of a variant: a value with both
+     * is then refused by a oneOf, as the schema says).
+     *
+     * @param array<string, mixed> $left
+     * @param array<string, mixed> $right
+     */
+    private static function signaturesExclusive(array $left, array $right): bool
+    {
+        if (!isset($left['json'], $right['json'])) {
+            return false;
+        }
+        $widen = static fn (array $types): array => in_array('number', $types, true) ? [...$types, 'integer'] : $types;
+        $common = array_intersect($widen($left['json']), $widen($right['json']));
+        if ($common === []) {
+            return true;
+        }
+        if ($common !== ['object'] && array_values($common) !== ['object']) {
+            return false;
+        }
+        foreach ($left['enum'] ?? [] as $name => $values) {
+            // A member limited to values the other branch never allows: a value that has it belongs to one side only.
+            if (isset($right['enum'][$name]) && array_intersect($values, $right['enum'][$name]) === []
+                && (in_array($name, $left['required'] ?? [], true) || in_array($name, $right['required'] ?? [], true))) {
+                return true;
+            }
+        }
+        $own = static fn (array $a, array $b): bool => array_diff($a['required'] ?? [], $b['required'] ?? []) !== [];
+        return $own($left, $right) && $own($right, $left);
+    }
+
+    /** @param list<string> $names @return string|null The nearest model every named model is or extends. */
+    private function sharedAncestor(array $names): ?string
+    {
+        $chains = [];
+        foreach ($names as $name) {
+            if (!isset($this->modelDefinitions[$name])) {
+                return null;
+            }
+            $chain = [];
+            for ($current = $name; $current !== null && !in_array($current, $chain, true); $current = $this->modelParents[$current] ?? null) {
+                $chain[] = $current;
+            }
+            $chains[] = $chain;
+        }
+        foreach ($chains[0] ?? [] as $candidate) {
+            $everywhere = true;
+            foreach ($chains as $chain) {
+                $everywhere = $everywhere && in_array($candidate, $chain, true);
+            }
+            if ($everywhere) {
+                return $candidate;
+            }
+        }
+        return null;
     }
 
     /** @param array<string, true> $references @return array<string, mixed> */
