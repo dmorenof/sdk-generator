@@ -6,7 +6,7 @@ This project follows semantic versioning for tagged releases. The v0.1.0 release
 
 Found by generating SDKs from published RAML (eLife, commercetools), Postman (Mollie, Rick and Morty) and captured HAR (TheMealDB, Dog CEO) descriptions; each shape is tested in `RealApiInputsTest`.
 
-- **RAML: JSON schemas with pointers.** A `$ref` to a place inside a JSON schema (`#/properties/content/items`, `#/allOf/1/...`), also across included files, is that schema as one component; draft-04 `dependencies` is `dependentRequired`; one schema reached from several files is one component (eLife: 4169 generated files before, 1112 now).
+- **RAML: JSON schemas with pointers.** A `$ref` to a place inside a JSON schema (`#/properties/content/items`, `#/allOf/1/...`), also across included files, is that schema as one component; draft-04 `dependencies` is `dependentRequired`; one schema reached from several files is one component (eLife: 4169 generated files before, about 1250 now).
 - **RAML: discriminators.** `discriminator`/`discriminatorValue` give an OpenAPI discriminator with a mapping to every descendant (no longer a warning). A subtype that redeclares a parent's property identically keeps inheriting from it.
 - **Versioned vendor media types:** of `...+json; version=1` and `version=2`, the newest is the contract.
 - **Schema shapes accepted:** an `allOf` of one union and objects (the union of each branch with them); `anyOf`/`oneOf` of `required` rules beside an object's properties (the object, with the rule checked); `allOf` of a schema and only more `required` (that schema); array keywords beside a union of objects (ignored). Outside `--strict`, a reference in a native rule is written in place, and unknown keywords in a rule are annotations.
