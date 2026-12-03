@@ -956,6 +956,22 @@ final class SpecificationNormalizer
         if ($json === []) {
             throw new InvalidArgumentException("No supported JSON representation at $where.");
         }
+        // Versions of one representation (`application/vnd.elife.search+json;version=1` and `;version=2`, chosen by the
+        // client's Accept): the newest one is the contract, as a client that names none receives it.
+        if (count($json) > 1) {
+            $versions = [];
+            foreach (array_keys($json) as $mediaType) {
+                if (preg_match('/^\s*([^;\s]+)\s*;(?:.*;)?\s*version\s*=\s*"?(\d+(?:\.\d+)*)"?\s*(?:;.*)?$/i', (string) $mediaType, $match) === 1) {
+                    $versions[strtolower($match[1])][(string) $mediaType] = $match[2];
+                }
+            }
+            if (count($versions) === 1 && count(reset($versions)) === count($json)) {
+                $byVersion = reset($versions);
+                uasort($byVersion, static fn (string $a, string $b): int => version_compare($b, $a));
+                $newest = (string) array_key_first($byVersion);
+                $json = [$newest => $json[$newest]];
+            }
+        }
         // Do not silently choose between incompatible JSON contract variants.
         $first = reset($json);
         foreach ($json as $mediaType => $schema) {
@@ -1208,6 +1224,51 @@ final class SpecificationNormalizer
         return true;
     }
 
+    /**
+     * `allOf` of exactly one `oneOf`/`anyOf` (with nothing else beside it) and of objects, rewritten as the union of each of
+     * its branches with those objects; null when the schema is not that.
+     * @param array<mixed> $raw
+     * @return array<mixed>|null
+     */
+    private static function distributeUnion(array $raw): ?array
+    {
+        if (!is_array($raw['allOf'] ?? null) || !array_is_list($raw['allOf']) || count($raw['allOf']) < 2) {
+            return null;
+        }
+        $union = null;
+        $others = [];
+        foreach ($raw['allOf'] as $branch) {
+            if (!is_array($branch)) {
+                return null;
+            }
+            $keyword = isset($branch['oneOf']) ? 'oneOf' : (isset($branch['anyOf']) ? 'anyOf' : null);
+            if ($keyword !== null && array_diff(array_keys($branch), [$keyword, 'title', 'description', 'type']) === []
+                && in_array($branch['type'] ?? 'object', ['object'], true)
+                && is_array($branch[$keyword]) && array_is_list($branch[$keyword]) && $branch[$keyword] !== []) {
+                if ($union !== null) {
+                    return null;
+                }
+                $union = [$keyword, $branch[$keyword]];
+                continue;
+            }
+            if (!DeclarativeSchemaRules::objectBranch($branch)) {
+                return null;
+            }
+            $others[] = $branch;
+        }
+        if ($union === null) {
+            return null;
+        }
+        [$keyword, $branches] = $union;
+        $result = [$keyword => array_map(static fn (mixed $branch): array => ['allOf' => [$branch, ...$others]], $branches)];
+        foreach (['title', 'description'] as $annotation) {
+            if (isset($raw[$annotation])) {
+                $result[$annotation] = $raw[$annotation];
+            }
+        }
+        return $result;
+    }
+
     private function compositionRepeatsType(array $raw, string $composition): bool
     {
         $branches = $raw[$composition] ?? null;
@@ -1417,6 +1478,55 @@ final class SpecificationNormalizer
                 unset($raw['type']);
                 $siblings = [];
             }
+            // Array keywords (`uniqueItems`) beside a union of objects (eLife's related articles) assert nothing about an object.
+            $arrayOnly = ['uniqueItems', 'minItems', 'maxItems', 'minContains', 'maxContains'];
+            if ($siblings !== [] && array_diff($siblings, $arrayOnly) === [] && count($compositionKeywords) === 1
+                && is_array($raw[$compositionKeywords[0]]) && $raw[$compositionKeywords[0]] !== []
+                && array_filter($raw[$compositionKeywords[0]], static fn (mixed $branch): bool => !DeclarativeSchemaRules::objectBranch($branch)) === []) {
+                $this->policy->note($where, 'Array keywords (' . implode(', ', $siblings) . ') beside a union of objects assert nothing and were ignored.');
+                return $this->schema(array_diff_key($raw, array_flip($siblings)), $dialect, $where);
+            }
+            // `anyOf: [{required: [thumbnail]}, {required: [social]}]` beside the properties of an object (eLife) only says which
+            // properties must (or must not, with `not: {required}`, or must together, with `dependentRequired`) be there: the
+            // object, with that rule checked on it.
+            if (count($compositionKeywords) === 1 && $compositionKeywords[0] !== 'allOf' && is_array($raw[$compositionKeywords[0]])
+                && array_is_list($raw[$compositionKeywords[0]]) && $raw[$compositionKeywords[0]] !== []
+                && array_filter($raw[$compositionKeywords[0]], static fn (mixed $branch): bool => !is_array($branch) || $branch === []
+                    || array_diff(array_keys($branch), ['required', 'not', 'dependentRequired', 'description', 'title']) !== []
+                    || (isset($branch['not']) && (!is_array($branch['not']) || array_diff(array_keys($branch['not']), ['required']) !== []))) === []
+                && (($raw['type'] ?? null) === 'object' || isset($raw['properties']))) {
+                $keyword = $compositionKeywords[0];
+                $branches = array_map(static fn (array $branch): array => array_intersect_key($branch, ['required' => true, 'not' => true, 'dependentRequired' => true]), $raw[$keyword]);
+                $schema = $this->schema(array_diff_key($raw, [$keyword => true]), $dialect, $where);
+                $arguments = get_object_vars($schema);
+                $arguments['validation']['jsonSchema'] = DeclarativeSchemaRules::conjoin($arguments['validation']['jsonSchema'] ?? null,
+                    DeclarativeSchemaRules::encode([$keyword => $branches], $where));
+                return new SchemaDefinition(...$arguments);
+            }
+            // `allOf: [{$ref: Section}, {required: [id]}]` (eLife) is that schema with more properties required: the schema, with
+            // that rule checked on it.
+            if ($compositionKeywords === ['allOf'] && array_diff($siblings, ['type']) === [] && is_array($raw['allOf']) && array_is_list($raw['allOf'])) {
+                $onlyRequired = static fn (mixed $branch): bool => is_array($branch) && is_array($branch['required'] ?? null)
+                    && array_diff(array_keys($branch), ['required', 'description', 'title']) === [];
+                $rules = array_values(array_filter($raw['allOf'], $onlyRequired));
+                $rest = array_values(array_filter($raw['allOf'], static fn (mixed $branch): bool => !$onlyRequired($branch)));
+                if ($rules !== [] && $rest !== []) {
+                    $required = array_values(array_unique(array_merge(...array_map(static fn (array $rule): array => $rule['required'], $rules))));
+                    $schema = $this->schema(['allOf' => $rest] + array_diff_key($raw, ['allOf' => true]), $dialect, $where);
+                    $arguments = get_object_vars($schema);
+                    $arguments['validation']['jsonSchema'] = DeclarativeSchemaRules::conjoin($arguments['validation']['jsonSchema'] ?? null,
+                        DeclarativeSchemaRules::encode(['required' => $required], $where));
+                    return new SchemaDefinition(...$arguments);
+                }
+            }
+            // An allOf of one union and objects (`allOf: [{oneOf: [Image, Table]}, {properties: {label}}]`) is the union of each
+            // branch with those objects: `oneOf: [{allOf: [Image, {properties}]}, {allOf: [Table, {properties}]}]`.
+            if ($compositionKeywords === ['allOf'] && array_diff($siblings, ['type']) === [] && in_array($raw['type'] ?? 'object', ['object'], true)) {
+                $distributed = self::distributeUnion($raw);
+                if ($distributed !== null) {
+                    return $this->schema($distributed, $dialect, $where);
+                }
+            }
             $nonObjectAllOf = isset($raw['allOf']) && is_array($raw['allOf'])
                 && count(array_filter($raw['allOf'], static fn ($branch): bool => !DeclarativeSchemaRules::objectBranch($branch))) > 0;
             // `type: object` beside an allOf of objects (Trustpilot's `PrivateReview`) repeats what the branches already say.
@@ -1444,7 +1554,11 @@ final class SpecificationNormalizer
                 $siblings = [];
             }
             if (count($compositionKeywords) > 1 || $siblings !== [] || $nonObjectAllOf) {
-                return DeclarativeSchemaRules::native($raw, $where);
+                // Outside --strict, references in the branches are written in place (a loop is still refused), so a union the
+                // classes cannot express is one value checked against the whole schema (eLife's `Author`).
+                return DeclarativeSchemaRules::native($raw, $where, $this->policy->enabled()
+                    ? fn (string $reference): array => SchemaReferences::raw(['$ref' => $reference], $this->document)
+                    : null);
             }
         }
 

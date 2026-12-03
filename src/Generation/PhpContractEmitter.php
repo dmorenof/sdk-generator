@@ -2154,12 +2154,18 @@ final class PhpContractEmitter
         if (count($success) === 1 && $success[0]->alternatives !== [] && ctype_digit($success[0]->status)) {
             $alternatives = [];
             $types = [];
+            // Two JSON representations (eLife's `article-poa+json` and `article-vor+json`) each name their own classes.
+            $jsonAlternatives = count(array_filter($success[0]->alternatives, static fn (array $alternative): bool => $alternative['encoding'] === 'json'));
             foreach ($success[0]->alternatives as $alternative) {
                 $schema = $alternative['schema'] === null ? null : $this->effectiveSchema($alternative['schema']);
+                $hint = $this->operationResponseHint($operation);
+                if ($jsonAlternatives > 1 && $alternative['encoding'] === 'json') {
+                    $hint = PhpModelNameResolver::prefixLastSegment($hint, self::mediaTypeName($alternative['mediaType']));
+                }
                 $type = match ($alternative['encoding']) {
                     'binary' => '\\Psr\\Http\\Message\\ResponseInterface',
                     'text' => 'string',
-                    default => $this->responseSchemaType($schema, $this->operationResponseHint($operation), $files),
+                    default => $this->responseSchemaType($schema, $hint, $files),
                 };
                 $entry = ['type' => $type, 'schemaNullable' => $schema?->nullable ?? false, 'mediaType' => $alternative['mediaType'], 'encoding' => $alternative['encoding']];
                 if ($alternative['encoding'] === 'json' && $schema?->validation) { $entry['rules'] = $schema->validation; }
@@ -2408,6 +2414,20 @@ final class PhpContractEmitter
             . "final class OperationCatalog\n{\n"
             . "    public const array ROUTES = $literal;\n"
             . "}\n";
+    }
+
+    /** `application/vnd.elife.article-poa+json;version=4` is `ArticlePoa`: the subtype without its vendor tree and suffix. */
+    private static function mediaTypeName(string $mediaType): string
+    {
+        $subtype = strtolower(trim(explode(';', $mediaType, 2)[0]));
+        $subtype = substr($subtype, (int) strpos($subtype, '/') + 1);
+        $subtype = (string) preg_replace('/\+[a-z0-9.-]+$/', '', $subtype);
+        $parts = explode('.', $subtype);
+        if (count($parts) > 1 && in_array($parts[0], ['vnd', 'prs', 'x'], true)) {
+            $parts = array_slice($parts, count($parts) > 2 ? 2 : 1);
+        }
+        $name = str_replace(' ', '', ucwords((string) preg_replace('/[^a-z0-9]+/', ' ', implode(' ', $parts))));
+        return $name === '' || ctype_digit($name[0]) ? 'Json' . $name : $name;
     }
 
     /** @param array<string,string> $files */

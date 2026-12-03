@@ -31,10 +31,35 @@ final class AlternativesSupport {
             }
             continue;
         }
+        // Versions of one representation (`application/vnd.elife.article-vor+json;version=7` and `;version=8`): the newest.
+        $alternatives = self::newestVersions($alternatives);
         // Chosen by Content-Type at run time, so two of them that differ only in a parameter (`application/json; v=1` and
         // `application/json`) cannot be told apart: that stays refused, as a conflict.
         $bases = array_map(static fn (array $alternative): string => self::base($alternative['mediaType']), $alternatives);
         return count($alternatives) >= 2 && count($bases) === count(array_unique($bases)) ? $alternatives : null;
+    }
+
+    /**
+     * @param list<array{mediaType: string, encoding: 'json'|'text'|'binary', schema: ?array<string, mixed>}> $alternatives
+     * @return list<array{mediaType: string, encoding: 'json'|'text'|'binary', schema: ?array<string, mixed>}>
+     */
+    private static function newestVersions(array $alternatives): array {
+        $groups = [];
+        foreach ($alternatives as $index => $alternative) {
+            $groups[self::base($alternative['mediaType'])][$index] = self::version($alternative['mediaType']);
+        }
+        $drop = [];
+        foreach ($groups as $versions) {
+            if (count($versions) < 2 || in_array(null, $versions, true)) { continue; }
+            uasort($versions, static fn (string $a, string $b): int => version_compare($b, $a));
+            foreach (array_slice(array_keys($versions), 1) as $index) { $drop[$index] = true; }
+        }
+        return array_values(array_diff_key($alternatives, $drop));
+    }
+
+    /** The `version` parameter of a media type (`application/vnd.x+json;version=2`), or null. */
+    public static function version(string $media): ?string {
+        return preg_match('/;\s*version\s*=\s*"?(\d+(?:\.\d+)*)"?\s*(?:;|$)/i', $media, $match) === 1 ? $match[1] : null;
     }
 
     private static function base(string $media): string {

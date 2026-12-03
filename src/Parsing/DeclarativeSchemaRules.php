@@ -80,9 +80,10 @@ final class DeclarativeSchemaRules
     }
 
     /** PHP describes the possible JSON kinds; Opis retains the entire composition. */
-    public static function native(array $raw, string $where): \Dmorenof\SdkGenerator\Contract\SchemaDefinition
+    /** @param \Closure(string): (array<mixed>|bool)|null $resolve gives the schema a local `$ref` of a branch points to */
+    public static function native(array $raw, string $where, ?\Closure $resolve = null): \Dmorenof\SdkGenerator\Contract\SchemaDefinition
     {
-        $guard = self::encode(array_diff_key($raw, array_flip(['readOnly', 'writeOnly'])), $where);
+        $guard = self::encode(array_diff_key($raw, array_flip(['readOnly', 'writeOnly'])), $where, $resolve);
         foreach (['readOnly', 'writeOnly'] as $flag) {
             if (array_key_exists($flag, $raw) && !is_bool($raw[$flag])) { self::fail("$where.$flag"); }
         }
@@ -198,7 +199,9 @@ final class DeclarativeSchemaRules
                 $result[$key] = $value;
             } elseif (in_array($key, ['type', 'required', 'minLength', 'maxLength', 'minItems', 'maxItems', 'minProperties', 'maxProperties', 'minContains', 'maxContains', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'uniqueItems', 'pattern', 'format'], true)) {
                 $result[$key] = $value;
-            } elseif (!in_array($key, ['title', 'description', 'default', 'example', 'examples', 'deprecated', 'externalDocs', 'xml', '$comment'], true) && !str_starts_with($key, 'x-')) {
+            } elseif (!in_array($key, ['title', 'description', 'default', 'example', 'examples', 'deprecated', 'externalDocs', 'xml', '$comment'], true) && !str_starts_with($key, 'x-')
+                // A keyword JSON Schema 2020-12 does not define is an annotation (the normalizer warns of it): it asserts nothing.
+                && (in_array($key, SpecificationNormalizer::SCHEMA_KEYWORDS, true) || in_array($key, SpecificationNormalizer::UNSUPPORTED_VOCABULARY, true))) {
                 throw new \InvalidArgumentException("Unsupported assertion keyword '$key' at $where.");
             }
         }

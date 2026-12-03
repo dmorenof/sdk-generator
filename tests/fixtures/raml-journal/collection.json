@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Collection",
+  "type": "object",
+  "definitions": {
+    "person": {"title": "Person", "type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}
+  },
+  "properties": {
+    "title": {"type": "string"},
+    "editors": {"type": "array", "items": {"$ref": "#/definitions/person"}},
+    "content": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}},
+    "related": {"type": "array", "items": {"$ref": "#/properties/content/items"}},
+    "card": {"type": "string"},
+    "cvc": {"type": "string"}
+  },
+  "dependencies": {"card": ["cvc"]},
+  "required": ["title", "content"]
+}

@@ -37,7 +37,7 @@ $created = Users::post($new);  // the OAuth2 token is fetched and renewed for yo
 | **Output** | A Composer package: typed models with PHP 8.4 property hooks, backed enums, typed collections and maps, one method per operation, typed errors. |
 | **Engine** | One shared runtime: transport (Guzzle or any PSR-18 client), authentication including OAuth2 that renews itself, retries, redirects, streaming, servers. A fix reaches every SDK with `composer update`. |
 | **Cost** | Generated code 6× to 7× smaller than OpenAPI Generator's, a call up to 2× faster and with up to 4× less memory on real contracts. |
-| **Proven** | 20 SDKs published from real APIs, about 3,000 operations, from 4 to 1,004 operations each, all clean at PHPStan's maximum level. |
+| **Proven** | 25 SDKs published from real APIs (from OpenAPI, Swagger, RAML, Postman and HAR), about 3,900 operations, from 4 to 1,004 operations each, all clean at PHPStan's maximum level. |
 
 ## 1. Read any description of an API
 
@@ -157,6 +157,7 @@ Each of these is generated from the API's contract as published (or, where none 
 | SDK | Operations | Source |
 | --- | ---: | --- |
 | [infobip-sdk](https://github.com/sdk-generator/infobip-sdk) | 1,004 | Published OpenAPI: SMS, WhatsApp, voice, email, RCS... |
+| [commercetools-sdk](https://github.com/sdk-generator/commercetools-sdk) | 828 | Published RAML 1.0 reference (5 binary/deprecated operations left out) |
 | [stripe-sdk](https://github.com/sdk-generator/stripe-sdk) | 612 | Published OpenAPI 3.0: 611 nested form bodies, 13,564 files |
 | [sendgrid-sdk](https://github.com/sdk-generator/sendgrid-sdk) | 391 | 46 published OpenAPI 3.1 documents merged into one |
 | [marketo-sdk](https://github.com/sdk-generator/marketo-sdk) | 381 | Published Swagger 2.0, four APIs |
@@ -164,6 +165,7 @@ Each of these is generated from the API's contract as published (or, where none 
 | [gocardless-sdk](https://github.com/sdk-generator/gocardless-sdk) | 138 | Published OpenAPI 3.0 |
 | [sendbird-sdk](https://github.com/sdk-generator/sendbird-sdk) | 92 | Published OpenAPI, with its defects repaired |
 | [deepl-sdk](https://github.com/sdk-generator/deepl-sdk) | 66 | Published OpenAPI |
+| [elife-sdk](https://github.com/sdk-generator/elife-sdk) | 48 | Published RAML 1.0 with draft-04 JSON schemas, one correction; 123 of 125 real calls matched |
 | [casafari-sdk](https://github.com/sdk-generator/casafari-sdk) | 46 | Published OpenAPI 3.1 |
 | [neutrinoapi-sdk](https://github.com/sdk-generator/neutrinoapi-sdk) | 27 | Published OpenAPI |
 | [floorfy-sdk](https://github.com/sdk-generator/floorfy-sdk) | 26 | Reconstructed from its documentation |
@@ -171,8 +173,11 @@ Each of these is generated from the API's contract as published (or, where none 
 | [uda-sdk](https://github.com/sdk-generator/uda-sdk) | 17 | Published OpenAPI, 24 undeclared placeholders repaired |
 | [catastro-sdk](https://github.com/sdk-generator/catastro-sdk) | 16 | Written from the service's documentation, tested against the live service |
 | [trustpilot-sdk](https://github.com/sdk-generator/trustpilot-sdk) | 11 | OpenAPI 3.2 |
+| [dog-ceo-sdk](https://github.com/sdk-generator/dog-ceo-sdk) | 11 | HAR of 19 real calls (no published description), no key |
+| [rick-and-morty-sdk](https://github.com/sdk-generator/rick-and-morty-sdk) | 8 | Community Postman collection, no key |
 | [spaceflight-news-sdk](https://github.com/sdk-generator/spaceflight-news-sdk) | 7 | Published OpenAPI, no key |
 | [nager-date-sdk](https://github.com/sdk-generator/nager-date-sdk) | 6 | Published OpenAPI, no key |
+| [themealdb-sdk](https://github.com/sdk-generator/themealdb-sdk) | 6 | HAR of 13 real calls (no published description), test key |
 | [frankfurter-sdk](https://github.com/sdk-generator/frankfurter-sdk) | 5 | Published OpenAPI 3.1, no key |
 | [restb-sdk](https://github.com/sdk-generator/restb-sdk) | 4 | Reconstructed from its public SDK |
 | [redsys-sdk](https://github.com/sdk-generator/redsys-sdk) | 4 + signing | The runtime by hand (section 7) |
