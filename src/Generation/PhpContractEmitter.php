@@ -861,6 +861,11 @@ final class PhpContractEmitter
                 : var_export($type, true);
         }
         $core = $schema->kind === SchemaKind::AnyOf ? 'AnyOf' : 'OneOf';
+        // `nullable: true` beside the anyOf (OpenAPI 3.0) is one more branch: null.
+        $nullBranch = $schema->nullable && !in_array(SchemaKind::Null, array_map(static fn (SchemaDefinition $b): SchemaKind => $b->kind, $schema->branches), true);
+        if ($nullBranch) {
+            $types[] = "'null'";
+        }
         $unionMapping = $schema->discriminator !== null ? $this->discriminatorOrNull($schema, $fqcn) : null;
         $source = $this->header($namespace)
             . "final class $class extends \\" . self::RUNTIME_NAMESPACE . "\\$core\n{\n"
@@ -869,6 +874,9 @@ final class PhpContractEmitter
             $selector = [];
             foreach ($schema->branches as $branch) {
                 $selector[] = $this->branchSignature($branch);
+            }
+            if ($nullBranch) {
+                $selector[] = ['json' => ['null']];
             }
             $source .= '    protected const array SELECTOR = ' . PhpLiteral::export($selector) . ";\n";
             $fallback = $this->unionFallback($schema, $selector, $unionMapping !== null, $fqcn);
@@ -885,6 +893,9 @@ final class PhpContractEmitter
         $branches = [];
         foreach ($schema->branches as $branch) {
             $branches[] = $this->schemaDescriptor($branch, $references);
+        }
+        if ($nullBranch) {
+            $branches[] = ['kind' => 'null'];
         }
         // Collect only the reachable local definitions; references stay symbolic,
         // so recursive object models do not expand infinitely.
@@ -1046,8 +1057,19 @@ final class PhpContractEmitter
                 . ($tagged ? ' when the value carries no known tag' : '') . ": such a value is built as $shared, the model they extend."];
             return $this->modelNames->fqcn($shared);
         }
+        $objects = true;
+        foreach (array_keys($overlapping) as $index) {
+            $objects = $objects && ($selector[$index]['json'] ?? []) === ['object'];
+        }
+        $advice = 'Declare a discriminator, or a member of its own (required, or with values of its own) on each.';
+        if ($objects) {
+            // Nothing in the contract says which object it is: the value is kept as the JSON object it is, untyped.
+            $this->unionWarnings[] = ['where' => $where, 'message' => "No mark tells branches $label apart and they extend no common model: "
+                . "a value that fits more than one of them is kept as an untyped object (\\stdClass). $advice"];
+            return '\\stdClass';
+        }
         $this->unionWarnings[] = ['where' => $where, 'message' => "No mark tells branches $label apart and they extend no common model: "
-            . 'a value that fits more than one of them is refused. Declare a discriminator, a const member or a required member of its own on each.'];
+            . "a value that fits more than one of them is refused. $advice"];
         return null;
     }
 
@@ -1069,13 +1091,17 @@ final class PhpContractEmitter
         if ($common === []) {
             return true;
         }
-        if ($common !== ['object'] && array_values($common) !== ['object']) {
-            return false;
+        if (array_values($common) !== ['object']) {
+            // Scalars of one JSON type are told apart by enums that share no value (`hangup` / `machineDetection`).
+            $leftValues = $left['rules']['enum'] ?? null;
+            $rightValues = $right['rules']['enum'] ?? null;
+            return is_array($leftValues) && is_array($rightValues) && array_intersect($leftValues, $rightValues) === []
+                && !in_array('object', $common, true) && !in_array('array', $common, true) && count($common) === 1;
         }
         foreach ($left['enum'] ?? [] as $name => $values) {
-            // A member limited to values the other branch never allows: a value that has it belongs to one side only.
-            if (isset($right['enum'][$name]) && array_intersect($values, $right['enum'][$name]) === []
-                && (in_array($name, $left['required'] ?? [], true) || in_array($name, $right['required'] ?? [], true))) {
+            // A member limited to values the other branch never allows (`type: NUMBER_PURCHASE` / `type: ALPHANUMERIC_REGISTRATION`):
+            // a value that has it belongs to one side only, which is what a tag is, declared or not.
+            if (isset($right['enum'][$name]) && array_intersect($values, $right['enum'][$name]) === []) {
                 return true;
             }
         }
@@ -1083,7 +1109,35 @@ final class PhpContractEmitter
         return $own($left, $right) && $own($right, $left);
     }
 
-    /** @param list<string> $names @return string|null The nearest model every named model is or extends. */
+    /**
+     * A model and every model it extends through allOf (whether or not that became PHP inheritance), nearest first.
+     *
+     * @return list<string>
+     */
+    private function allOfAncestors(string $name): array
+    {
+        $chain = [];
+        $queue = [$name];
+        while ($queue !== [] && count($chain) < 64) {
+            $current = array_shift($queue);
+            if (in_array($current, $chain, true) || !isset($this->modelDefinitions[$current])) {
+                continue;
+            }
+            $chain[] = $current;
+            $schema = $this->modelDefinitions[$current]->schema;
+            foreach ($schema->kind === SchemaKind::AllOf ? $schema->branches : [] as $branch) {
+                if ($branch->kind === SchemaKind::Reference) {
+                    $parent = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($branch, array_values($this->modelDefinitions));
+                    if ($parent !== null) {
+                        $queue[] = $parent;
+                    }
+                }
+            }
+        }
+        return $chain;
+    }
+
+    /** @param list<string> $names @return string|null The nearest object model every named model is or extends. */
     private function sharedAncestor(array $names): ?string
     {
         $chains = [];
@@ -1091,18 +1145,14 @@ final class PhpContractEmitter
             if (!isset($this->modelDefinitions[$name])) {
                 return null;
             }
-            $chain = [];
-            for ($current = $name; $current !== null && !in_array($current, $chain, true); $current = $this->modelParents[$current] ?? null) {
-                $chain[] = $current;
-            }
-            $chains[] = $chain;
+            $chains[] = $this->allOfAncestors($name);
         }
         foreach ($chains[0] ?? [] as $candidate) {
             $everywhere = true;
             foreach ($chains as $chain) {
                 $everywhere = $everywhere && in_array($candidate, $chain, true);
             }
-            if ($everywhere) {
+            if ($everywhere && in_array($this->modelDefinitions[$candidate]->schema->kind, [SchemaKind::Object, SchemaKind::AllOf], true)) {
                 return $candidate;
             }
         }
