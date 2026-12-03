@@ -155,6 +155,8 @@ final class PhpResourceNameResolver
 
     public static function pascal(string $value): string
     {
+        // A script's extension (`search.php`, TheMealDB) says how the server is written, not what the resource is.
+        $value = (string) preg_replace('/(?<=[A-Za-z0-9])\.(?:php[0-9]?|aspx?|jsp|cgi)$/i', '', $value);
         $latin = PhpNameTransliterator::latin($value);
         $words = preg_split('/[^A-Za-z0-9]+/', $latin, -1, PREG_SPLIT_NO_EMPTY);
         if ($words === false || $words === []) {

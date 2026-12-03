@@ -18,6 +18,10 @@ use InvalidArgumentException;
  */
 final class HarArchive
 {
+    /** @var array<string, array<int, true>> for each call path (see key()), the indexes of its word segments that are values */
+    private array $wordValues = [];
+    /** @var array<string, true> every called path, with its identifiers and values blurred (see mask()) */
+    private array $called = [];
     /** What a browser fetches to show a page, not to call an API. */
     private const array PAGE_RESOURCES = ['document', 'stylesheet', 'image', 'media', 'font', 'script', 'manifest', 'texttrack', 'websocket', 'ping', 'preflight', 'eventsource'];
     /** Headers the client (a browser, an HTTP library) writes on its own: not parameters of the API. */
@@ -95,9 +99,10 @@ final class HarArchive
 
         $origin = (string) array_values(array_filter($calls, static fn (array $call): bool => $call['host'] === $main))[0]['origin'];
         $base = $this->basePath(array_values(array_filter($calls, static fn (array $call): bool => $call['origin'] === $origin)));
+        $this->detectValues($calls);
         $operations = [];
         foreach ($calls as $call) {
-            [$template, $variables] = $this->template($call['segments'], $call['origin'] === $origin ? count($base) : 0);
+            [$template, $variables] = $this->template($call['segments'], $call['origin'] === $origin ? count($base) : 0, $call);
             $key = $call['method'] . ' ' . $call['origin'] . $template;
             if (!isset($operations[$key])) {
                 $operations[$key] = ['call' => $call, 'template' => $template, 'variables' => $variables, 'query' => [], 'responses' => [], 'body' => null];
@@ -148,7 +153,7 @@ final class HarArchive
             $variables[] = ['key' => 'baseUrl', 'value' => $origin . '/' . implode('/', $base)];
         }
         return [
-            'info' => ['name' => $main, 'schema' => 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'],
+            'info' => ['name' => (string) preg_replace('/^www\./', '', $main), 'schema' => 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'],
             'item' => $items,
             'variable' => $variables,
         ];
@@ -311,23 +316,47 @@ final class HarArchive
      * @param list<string> $segments
      * @return array{0: string, 1: list<array{key: string, value: string}>}
      */
-    private function template(array $segments, int $skip): array
+    private function template(array $segments, int $skip, array $call = []): array
     {
         $written = [];
         $variables = [];
         $names = [];
+        $previousName = null;
         foreach ($segments as $index => $segment) {
             if ($index < $skip) {
                 continue;
             }
+            $values = $call === [] ? [] : ($this->wordValues[self::key($call)] ?? []);
+            if (isset($values[$index])) {
+                // A value right after another value is the one below it (`/breed/:breed/:subBreed`).
+                $words = preg_split('/[^A-Za-z0-9]+/', $segments[$index - 1], -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                $name = isset($values[$index - 1]) && $previousName !== null ? 'sub' . ucfirst($previousName)
+                    : ($words === [] || preg_match('/^[A-Za-z]/', $words[0]) !== 1 ? 'value'
+                    : lcfirst(implode('', array_map(static fn (string $word): string => ucfirst(strtolower($word)), [...array_slice($words, 0, -1), PostmanCollection::singular(end($words))]))));
+                $unique = $name;
+                for ($counter = 2; isset($names[$unique]); $counter++) {
+                    $unique = $name . $counter;
+                }
+                $names[$unique] = true;
+                $written[] = ':' . $unique;
+                $variables[] = ['key' => $unique, 'value' => $segment];
+                $previousName = $unique;
+                continue;
+            }
+            $previousName = null;
             if (!self::identifier($segment)) {
                 $written[] = $segment;
                 continue;
             }
             $previous = $index > 0 && !self::identifier($segments[$index - 1]) ? $segments[$index - 1] : '';
             $words = preg_split('/[^A-Za-z0-9]+/', $previous, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-            $name = $words === [] || preg_match('/^[A-Za-z]/', $words[0]) !== 1 ? 'id'
-                : lcfirst(implode('', array_map(static fn (string $word): string => ucfirst(strtolower($word)), [...array_slice($words, 0, -1), PostmanCollection::singular(end($words))]))) . 'Id';
+            // A small number after a singular word that is also called on its own (`/image/random` and `/image/random/3`)
+            // says how many, not which one.
+            $count = $call !== [] && $previous !== '' && preg_match('/^[0-9]{1,3}$/', $segment) === 1
+                && PostmanCollection::singular($previous) === $previous && !str_ends_with(strtolower($previous), 's')
+                && isset($this->called[self::mask($call, -1, $values, $index)]);
+            $name = $count ? 'count' : ($words === [] || preg_match('/^[A-Za-z]/', $words[0]) !== 1 ? 'id'
+                : lcfirst(implode('', array_map(static fn (string $word): string => ucfirst(strtolower($word)), [...array_slice($words, 0, -1), PostmanCollection::singular(end($words))]))) . 'Id');
             $unique = $name;
             for ($counter = 2; isset($names[$unique]); $counter++) {
                 $unique = $name . $counter;
@@ -362,14 +391,112 @@ final class HarArchive
         $common ??= [];
         // The base path stops before an identifier, and keeps at least one segment for every call.
         $base = [];
-        foreach ($common as $segment) {
-            if (self::identifier($segment)) {
+        foreach ($common as $index => $segment) {
+            // A short number right after a version that every call has (TheMealDB's test key: `/api/json/v1/1`) is part
+            // of the address, not an identifier.
+            $keyAfterVersion = $index > 0 && preg_match('/^v[0-9]+$/', $common[$index - 1]) === 1 && preg_match('/^[0-9]{1,3}$/', $segment) === 1;
+            if (self::identifier($segment) && !$keyAfterVersion) {
                 break;
             }
             $base[] = $segment;
         }
         $shortest = min(array_map(static fn (array $call): int => count($call['segments']), $calls));
         return count($calls) < 2 ? [] : array_slice($base, 0, max(0, min(count($base), $shortest - 1)));
+    }
+
+    /**
+     * The call's method and path with one segment left out and identifiers blurred (`GET /name/*`): calls with the same
+     * mask differ at most in that segment.
+     * @param array<string, mixed> $call
+     */
+    private static function mask(array $call, int $index, array $values = [], ?int $length = null): string
+    {
+        $parts = [];
+        foreach (array_slice($call['segments'], 0, $length) as $position => $segment) {
+            $parts[] = $position === $index ? '*' : (self::identifier($segment) || isset($values[$position]) ? '#' : $segment);
+        }
+        return $call['method'] . ' ' . $call['origin'] . '/' . implode('/', $parts);
+    }
+
+    /**
+     * A segment that cannot be a word value: the first one, an identifier, one after an identifier, or a collection
+     * named right before an identifier (`/books/1`).
+     * @param list<string> $segments
+     * @param array<int, true> $values
+     */
+    private static function fixed(array $segments, int $index, array $values): bool
+    {
+        return $index === 0 || isset($values[$index]) || self::identifier($segments[$index])
+            || self::identifier($segments[$index - 1])
+            || (isset($segments[$index + 1]) && self::identifier($segments[$index + 1]));
+    }
+
+    /** @param array<string, mixed> $call */
+    private static function key(array $call): string
+    {
+        return $call['method'] . ' ' . $call['origin'] . '/' . implode('/', $call['segments']);
+    }
+
+    /**
+     * The word segments that are values. A word that changes between calls whose path is otherwise the same
+     * (`/name/spain`, `/name/peru`) is a value, unless the words are ones the archive also uses at another place in a path
+     * (`/breed/hound/images` and `/breed/hound/list` are two resources). Once a place holds values, another word there that
+     * is used nowhere else is one too (`/breed/bulldog/french/images`), which in turn lets the place below it be compared.
+     * @param list<array<string, mixed>> $calls
+     */
+    private function detectValues(array $calls): void
+    {
+        $this->wordValues = [];
+        $this->called = [];
+        $places = [];
+        foreach ($calls as $call) {
+            foreach ($call['segments'] as $index => $segment) {
+                $places[$segment][$index] = true;
+            }
+        }
+        $established = [];
+        $noted = [];
+        do {
+            $changed = false;
+            $seen = [];
+            foreach ($calls as $call) {
+                $values = $this->wordValues[self::key($call)] ?? [];
+                foreach ($call['segments'] as $index => $segment) {
+                    if (self::fixed($call['segments'], $index, $values)) {
+                        continue;
+                    }
+                    $seen[self::mask($call, $index, $values)][$segment] = true;
+                }
+            }
+            foreach ($calls as $call) {
+                $key = self::key($call);
+                $values = $this->wordValues[$key] ?? [];
+                foreach ($call['segments'] as $index => $segment) {
+                    if (self::fixed($call['segments'], $index, $values)) {
+                        continue;
+                    }
+                    $mask = self::mask($call, $index, $values);
+                    $words = array_keys($seen[$mask] ?? []);
+                    $alone = static fn (string $word): bool => count($places[$word] ?? []) === 1;
+                    $prefix = self::mask($call, $index, $values, $index + 1);
+                    $compared = count($words) >= 2 && count(array_filter($words, $alone)) === count($words);
+                    if (!$compared && !(isset($established[$prefix]) && $alone($segment))) {
+                        continue;
+                    }
+                    $this->wordValues[$key][$index] = true;
+                    $values[$index] = true;
+                    $established[$prefix] = true;
+                    $changed = true;
+                    if ($compared && !isset($noted[$mask])) {
+                        $noted[$mask] = true;
+                        $this->notes[] = 'The path segment that changes between calls to ' . $mask . ' (' . implode(', ', array_slice($words, 0, 3)) . ') is read as a parameter.';
+                    }
+                }
+            }
+        } while ($changed);
+        foreach ($calls as $call) {
+            $this->called[self::mask($call, -1, $this->wordValues[self::key($call)] ?? [])] = true;
+        }
     }
 
     /** A number, a UUID, a long hexadecimal or a long mixed identifier (`cus_9s6XKzkNRiz8i3`), not a word. */

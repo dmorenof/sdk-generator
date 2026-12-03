@@ -57,6 +57,10 @@ RAML is a contract, like OpenAPI, so almost everything maps one to one. What has
 | `properties` | A property is **required** unless its name ends in `?` or it says `required: false` (RAML 1.0). A `/regex/` property is any other key |
 | Facets (`minLength`, `maxLength`, `pattern`, `minimum`, `maximum`, `multipleOf`, `enum`, `default`, `minItems`, `maxItems`, `uniqueItems`, `minProperties`, `maxProperties`, `additionalProperties: false`) | The same keywords |
 | A JSON schema (inline string or `!include`d), as RAML 0.8 and many 1.0 documents write them | Kept as it is. Its `definitions` become components (a `reviewer` definition is `Reviewer`); draft 3's `required: true` on a property goes to its object's `required` list |
+| `$ref` to a place inside a JSON schema (`#/definitions/person`, `#/properties/content/items`, eLife's `#/allOf/1/properties/content/items`), also of another included schema | That schema as a component, named after its `title`, else its definition or property (`content` is `Content`); one schema reached from several files is one component |
+| draft-04 `dependencies` (`{"card": ["cvc"]}`), tuple `items` of one schema | `dependentRequired`; a list of that schema |
+| `discriminator: kind` on a type, `discriminatorValue: cat` on the types that inherit from it | An OpenAPI `discriminator` on the parent with a mapping to every descendant (its `discriminatorValue`, else its type name), so the SDK reads each object as its subtype. A subtype that redeclares a parent's property identically (commercetools) keeps inheriting |
+| Several versions of one vendor media type (`application/vnd.elife.collection+json; version=1` and `version=2`) | The newest one is the contract, as a client that names none receives it |
 | An XML schema | A string body: the SDK does not read XML into objects |
 
 ## RAML 0.8
@@ -66,7 +70,7 @@ RAML is a contract, like OpenAPI, so almost everything maps one to one. What has
 
 ## Limits
 
-- `discriminator` and `discriminatorValue` are not converted (warning): a union of subtypes is read as `anyOf`.
 - An XML body is a string, and the generator does not accept a structured XML response or request (`application/xml` with a type): it needs a JSON (or binary) representation beside it.
 - `!include` of a URL is not read (warning): save the file next to the document.
+- Proven on two published APIs: [eLife](https://github.com/elifesciences/api-raml) (its `dist/api.raml`, 48 operations; an SDK generated from it made 125 real calls, 123 answered as the contract says and the other 2 found eLife's own contract out of date) and [commercetools](https://github.com/commercetools/commercetools-api-reference) (generated; its multi-file binary uploads are left out).
 - Checked against the 30 examples of [raml-org/raml-examples](https://github.com/raml-org/raml-examples) (all strictly accepted) and the valid API documents of the RAML 1.0 [test compatibility kit](https://github.com/raml-org/raml-tck) (521 of 532 strictly accepted; the rest declare only XML or `text/plain` bodies for typed responses, or a union as a parent type).

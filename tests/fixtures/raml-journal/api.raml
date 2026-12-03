@@ -1,0 +1,36 @@
+#%RAML 1.0
+title: Journal
+baseUri: https://api.journal.test
+mediaType: application/json
+types:
+  Collection: !include collection.json
+  Animal:
+    type: object
+    discriminator: kind
+    properties:
+      kind: string
+      name: string
+  Cat:
+    type: Animal
+    discriminatorValue: cat
+    properties:
+      lives: integer
+  Dog:
+    type: Animal
+    properties:
+      good: boolean
+/collections/{id}:
+  get:
+    responses:
+      200:
+        body:
+          application/vnd.journal.collection+json; version=1:
+            type: Collection
+          application/vnd.journal.collection+json; version=2:
+            type: Collection
+/animals:
+  get:
+    responses:
+      200:
+        body:
+          type: Animal[]
