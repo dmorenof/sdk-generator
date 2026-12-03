@@ -37,6 +37,8 @@ final class PostmanCollection
     private array $schemes = [];
     /** @var array<string, int> */
     private array $origins = [];
+    /** @var array<string, true> paths (`location`) a request of the collection follows with a list of numbers (`3,21`) */
+    private array $listed = [];
     /** @var array<string, true> */
     private array $operationIds = [];
     /** @var array<string, true> */
@@ -109,6 +111,8 @@ final class PostmanCollection
         $this->tags = [];
         $this->shapes = [];
         $this->shared = [];
+        $this->listed = [];
+        $this->collectLists($collection['item'] ?? []);
         foreach ($collection['variable'] ?? [] as $variable) {
             if (is_array($variable) && is_string($variable['key'] ?? null) && !($variable['disabled'] ?? false)) {
                 $this->variables[$variable['key']] = is_scalar($variable['value'] ?? null) ? (string) $variable['value'] : '';
@@ -158,6 +162,24 @@ final class PostmanCollection
         }
         $this->typePathParameters();
         $schemas = $this->shareModels();
+        // An answer that is one item or a list of them is a named union (`CharacterOrList`), so the SDK has a class for it.
+        foreach ($this->paths as $path => $operations) {
+            foreach ($operations as $method => $operation) {
+                foreach ($operation['responses'] ?? [] as $status => $response) {
+                    foreach ($response['content'] ?? [] as $media => $content) {
+                        $schema = $content['schema'] ?? null;
+                        if (is_array($schema) && isset($schema['oneOf']) && is_string($schema['title'] ?? null) && str_ends_with($schema['title'], 'OrList')) {
+                            $name = $schema['title'];
+                            for ($base = $name, $counter = 2; isset($schemas[$name]) && $schemas[$name] !== $schema; $counter++) {
+                                $name = $base . $counter;
+                            }
+                            $schemas[$name] = $schema;
+                            $this->paths[$path][$method]['responses'][$status]['content'][$media]['schema'] = ['$ref' => '#/components/schemas/' . $name];
+                        }
+                    }
+                }
+            }
+        }
         $document['paths'] = $this->paths === [] ? new \stdClass() : $this->paths;
         if ($schemas !== []) {
             ksort($schemas);
@@ -228,7 +250,51 @@ final class PostmanCollection
         }
         $this->templates[$template] = $path;
         if (isset($this->paths[$path][$method])) {
-            $this->note("$where: " . strtoupper($method) . " $path is already described by an earlier request; this one is left out.");
+            // Another request to the same method and path (Rick and Morty's "Filter characters" beside "All characters")
+            // adds its query parameters and the answers it saved to the operation the first one made.
+            $operation = &$this->paths[$path][$method];
+            $known = [];
+            foreach ($operation['parameters'] ?? [] as $parameter) {
+                $known[$parameter['in'] . ' ' . $parameter['name']] = true;
+            }
+            $auth = array_key_exists('auth', $request) && $request['auth'] !== null ? $request['auth'] : $inherited;
+            [, , $authQuery] = $this->security($auth, $where);
+            // A path parameter seen with a list of identifiers here and one identifier before is a list.
+            foreach ($operation['parameters'] ?? [] as $index => $parameter) {
+                $seen = $pathParameters[$parameter['name']] ?? null;
+                if ($parameter['in'] === 'path' && $seen !== null && ($seen['schema']['type'] ?? null) === 'array'
+                    && (($parameter['schema']['type'] ?? null) !== 'array' || isset($parameter['x-postman-untyped']))) {
+                    $operation['parameters'][$index] = [...$parameter, 'schema' => $seen['schema'], 'style' => 'simple', 'explode' => false];
+                    unset($operation['parameters'][$index]['x-postman-untyped']);
+                }
+            }
+            $added = [];
+            foreach ($this->queryParameters($query, $authQuery) as $parameter) {
+                if (!isset($known['query ' . $parameter['name']])) {
+                    $operation['parameters'][] = $parameter;
+                    $added[] = $parameter['name'];
+                }
+            }
+            foreach ($this->responses($item['response'] ?? [], $where) as $status => $response) {
+                if (!isset($operation['responses'][$status]) || ($operation['responses'][$status]['content'] ?? null) === null) {
+                    $operation['responses'][$status] = $response;
+                    continue;
+                }
+                // One identifier answers an object, a list of them a list (`/location/3` and `/location/3,21`): either.
+                foreach ($response['content'] ?? [] as $media => $representation) {
+                    $before = $operation['responses'][$status]['content'][$media]['schema'] ?? null;
+                    $after = $representation['schema'] ?? null;
+                    if (is_array($before) && is_array($after) && isset($before['type'], $after['type']) && $before['type'] !== $after['type']
+                        && in_array('array', [$before['type'], $after['type']], true)) {
+                        $literal = array_values(array_filter(explode('/', $path), static fn (string $part): bool => $part !== '' && !str_contains($part, '{')));
+                        $resource = self::singular(self::pascal(end($literal) ?: 'Resource', 'Resource'));
+                        $operation['responses'][$status]['content'][$media]['schema'] = ['title' => $resource . 'OrList', 'oneOf' => [$before, $after]];
+                    }
+                }
+            }
+            unset($operation);
+            $this->note("$where: " . strtoupper($method) . " $path is already described by an earlier request; "
+                . ($added === [] ? 'it adds nothing to it.' : 'its query parameters (' . implode(', ', $added) . ') are added to it.'));
             return;
         }
 
@@ -338,6 +404,20 @@ final class PostmanCollection
             if (str_starts_with($segment, ':') && strlen($segment) > 1) {
                 $segment = '{' . substr($segment, 1) . '}';
             }
+            // A number, or a list of numbers (`/location/3,21`, `/character/[1,2,3]`), after a word is an identifier of
+            // what the word names: a parameter `{locationId}`, an integer or a list of them.
+            // Only where the collection also asks for several at once: elsewhere a number (`/status/404`) is part of the path.
+            $previous = $written === [] ? null : $written[array_key_last($written)];
+            if ($previous !== null && preg_match('/^[A-Za-z][A-Za-z_-]*$/', $previous) === 1
+                && preg_match('/^\[?\d+(?:\s*,\s*\d+)*]?$/', $segment) === 1 && isset($this->listed[strtolower(implode('/', $written))])) {
+                $name = lcfirst(str_replace(' ', '', ucwords((string) preg_replace('/[^A-Za-z]+/', ' ', self::singular($previous))))) . 'Id';
+                $list = str_contains($segment, ',');
+                $parameters[$name] = ['name' => $name, 'in' => 'path', 'required' => true, 'schema' => $list
+                    ? ['type' => 'array', 'items' => ['type' => 'integer']]
+                    : ['type' => 'integer']] + ($list ? ['style' => 'simple', 'explode' => false] : []);
+                $written[] = '{' . $name . '}';
+                continue;
+            }
             // A collection variable with a value is a constant of the path; one without is a parameter.
             $segment = preg_replace_callback('/\{\{([^{}]+)}}/', function (array $match): string {
                 $value = $this->resolve($match[0]);
@@ -367,6 +447,35 @@ final class PostmanCollection
             }
         }
         return [$origin, '/' . implode('/', $written), $parameters, $query];
+    }
+
+    /** @param array<mixed> $items */
+    private function collectLists(array $items): void
+    {
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            if (is_array($item['item'] ?? null)) {
+                $this->collectLists($item['item']);
+                continue;
+            }
+            $url = is_array($item['request'] ?? null) ? ($item['request']['url'] ?? null) : ($item['request'] ?? null);
+            $raw = is_array($url) ? (string) ($url['raw'] ?? '') : (string) $url;
+            $segments = is_array($url) && is_array($url['path'] ?? null)
+                ? array_map(static fn (mixed $part): string => is_array($part) ? (string) ($part['value'] ?? '') : (string) $part, $url['path'])
+                : explode('/', (string) preg_replace('#^[a-z]+://[^/]+|^\{\{[^}]+}}|[?#].*$#i', '', $raw));
+            $written = [];
+            foreach ($segments as $segment) {
+                if ($segment === '') {
+                    continue;
+                }
+                if (preg_match('/^\[?\d+(?:\s*,\s*\d+)+]?$|^\[\d+]$/', $segment) === 1 && $written !== []) {
+                    $this->listed[strtolower(implode('/', $written))] = true;
+                }
+                $written[] = $segment;
+            }
+        }
     }
 
     /** @return array<string, mixed> */
@@ -747,6 +856,9 @@ final class PostmanCollection
         if ($schema instanceof \stdClass) {
             return;
         }
+        foreach (is_array($schema['oneOf'] ?? null) ? $schema['oneOf'] : [] as $branch) {
+            $this->observe($branch, $name, $weight);
+        }
         if (isset($schema['items'])) {
             $this->observe($schema['items'], $name, $weight);
         }
@@ -785,6 +897,9 @@ final class PostmanCollection
             $nullable = in_array('null', (array) $schema['type'], true);
             $target = ['$ref' => '#/components/schemas/' . $this->shared[$signature]];
             return $nullable ? ['anyOf' => [$target, ['type' => 'null']]] : $target;
+        }
+        if (is_array($schema['oneOf'] ?? null)) {
+            $schema['oneOf'] = array_map(fn (array|\stdClass $branch): array|\stdClass => $this->share($branch), $schema['oneOf']);
         }
         if (isset($schema['items'])) {
             $schema['items'] = $this->share($schema['items']);
