@@ -1,0 +1,143 @@
+#%RAML 1.0
+title: Library API
+description: Books, their authors and reviews.
+version: v2
+baseUri: https://{region}.library.example.com/{version}
+baseUriParameters:
+  region:
+    enum: [eu, us]
+mediaType: application/json
+protocols: [HTTPS]
+
+uses:
+  shapes: types/shapes.raml
+
+types:
+  Isbn:
+    type: string
+    pattern: ^[0-9-]{10,17}$
+  Book:
+    type: shapes.Item
+    properties:
+      title: string
+      isbn?: Isbn
+      price: number | nil
+      genre:
+        enum: [novel, essay, poetry]
+      tags?: string[]
+      author: shapes.Author
+  NewBook:
+    type: Book
+    properties:
+      id?: integer
+  Review: !include schemas/review.json
+
+traits:
+  pageable:
+    queryParameters:
+      page?:
+        type: integer
+        minimum: 1
+        default: 1
+      size?:
+        type: integer
+        maximum: <<maxSize>>
+  traced:
+    headers:
+      X-Request-Id?:
+        type: string
+        description: Correlates the call in the logs of <<methodName>> <<resourcePathName>>.
+
+resourceTypes:
+  collection:
+    description: All the <<resourcePathName>>.
+    get:
+      is: [ pageable: { maxSize: 100 } ]
+      responses:
+        200:
+          body: <<resourcePathName | !singularize | !uppercamelcase>>[]
+    post?:
+      body: New<<resourcePathName | !singularize | !uppercamelcase>>
+      responses:
+        201:
+          body: <<resourcePathName | !singularize | !uppercamelcase>>
+  member:
+    get:
+      responses:
+        200:
+          body: <<resourcePathName | !singularize | !uppercamelcase>>
+        404:
+          body: shapes.Problem
+
+securitySchemes:
+  oauth:
+    type: OAuth 2.0
+    settings:
+      accessTokenUri: https://auth.library.example.com/token
+      authorizationGrants: [client_credentials]
+      scopes: [books:read, books:write]
+  key:
+    type: x-key
+    describedBy:
+      headers:
+        X-Api-Key:
+          type: string
+  legacy:
+    type: OAuth 1.0
+    settings:
+      requestTokenUri: https://library.example.com/oauth/request
+      authorizationUri: https://library.example.com/oauth/authorize
+      tokenCredentialsUri: https://library.example.com/oauth/token
+
+securedBy: [oauth: { scopes: [books:read] }]
+
+/books:
+  type: collection
+  is: [traced]
+  post:
+    securedBy: [oauth: { scopes: [books:write] }]
+  /{bookId}:
+    type: member
+    uriParameters:
+      bookId:
+        type: integer
+        minimum: 1
+    put:
+      body: NewBook
+      responses:
+        200:
+          body: Book
+    delete:
+      responses:
+        204:
+    /reviews:
+      get:
+        securedBy: [key, null]
+        responses:
+          200:
+            body:
+              application/json:
+                type: Review[]
+              application/xml:
+                schema: !include schemas/review.xsd
+      /legacy:
+        get:
+          securedBy: [legacy]
+/covers/{bookId}{mediaTypeExtension}:
+  uriParameters:
+    bookId: integer
+  get:
+    responses:
+      200:
+        body:
+          image/png:
+            type: file
+/search:
+  get:
+    queryString:
+      type: shapes.Query
+    headers:
+      Accept-Language?: string
+    responses:
+      200:
+        body: Book[]

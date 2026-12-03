@@ -92,6 +92,10 @@ final class HierarchicalNamesTest extends TestCase
         self::assertSame('CasafariCrmApi', PhpApiNameResolver::fromTitle('Casafari CRM API'));
         self::assertSame('ExternalApiVersion', PhpApiNameResolver::fromTitle('External Api Version'));
         self::assertSame('InventoryApi', PhpApiNameResolver::fromTitle('Inventory API'));
+        // A title that starts with a number (a RAML or Postman title can be just `22`) still names a namespace and a class.
+        self::assertSame('Api3dSecure', PhpApiNameResolver::fromTitle('3D Secure'));
+        self::assertSame('Api22SDK', PhpApiNameResolver::sdkClassFromTitle('22'));
+        self::assertSame('PetStoreSDK', PhpApiNameResolver::sdkClassFromTitle('Pet Store'));
         $flat = new PhpModelNameResolver('OtherSdk', [
             new ModelDefinition('Casafari.Crm.Api.Dtos.Agency.AgencyDto', new SchemaDefinition(SchemaKind::Object)),
         ]);

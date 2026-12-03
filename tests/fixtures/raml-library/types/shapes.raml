@@ -1,0 +1,24 @@
+#%RAML 1.0 Library
+usage: Shapes shared by every resource.
+
+types:
+  Item:
+    properties:
+      id: integer
+      createdAt?: datetime
+  Author:
+    type: Item
+    properties:
+      name: string
+      born?: date-only
+  Problem:
+    properties:
+      title: string
+      status: integer
+    additionalProperties: false
+  Query:
+    properties:
+      q: string
+      limit?:
+        type: integer
+        format: int32

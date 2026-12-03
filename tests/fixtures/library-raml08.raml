@@ -1,0 +1,65 @@
+#%RAML 0.8
+title: Library API (0.8)
+version: v1
+baseUri: https://library.example.com/{version}
+mediaType: application/json
+schemas:
+  - Book: |
+      {
+        "$schema": "http://json-schema.org/draft-04/schema#",
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "title": { "type": "string" }
+        },
+        "required": ["id", "title"]
+      }
+securitySchemes:
+  - basic:
+      type: Basic Authentication
+traits:
+  - searchable:
+      queryParameters:
+        q:
+          type: string
+          description: Search <<resourcePathName>>
+resourceTypes:
+  - collection:
+      get:
+        responses:
+          200:
+            body:
+              application/json:
+                schema: <<item>>
+securedBy: [basic]
+/books:
+  type: { collection: { item: Book } }
+  get:
+    is: [searchable]
+    queryParameters:
+      tag:
+        type: string
+        repeat: true
+      published:
+        type: date
+  post:
+    body:
+      application/x-www-form-urlencoded:
+        formParameters:
+          title:
+            type: string
+            required: true
+          pages:
+            type: integer
+    responses:
+      201:
+        body:
+          application/json:
+            schema: Book
+  /{id}:
+    get:
+      responses:
+        200:
+          body:
+            application/json:
+              schema: Book

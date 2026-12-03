@@ -806,7 +806,8 @@ final class PostmanCollection
         return preg_match('/^[A-Za-z]/', $name) === 1 ? $name : $prefix . $name;
     }
 
-    private static function singular(string $word): string
+    /** `books` is `book`, `categories` is `category`: the class name of one item of a list. */
+    public static function singular(string $word): string
     {
         return match (true) {
             preg_match('/[^aeiou]ies$/i', $word) === 1 => substr($word, 0, -3) . 'y',
@@ -819,7 +820,8 @@ final class PostmanCollection
 
     private function operationId(mixed $name, string $method, string $path): string
     {
-        $words = preg_split('/[^A-Za-z0-9]+/', \Dmorenof\SdkGenerator\Generation\PhpNameTransliterator::latin((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        // `GET /books/{bookId}` is `getBooksBookId`: words split at separators and where a camelCase word changes case.
+        $words = preg_split('/[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/', \Dmorenof\SdkGenerator\Generation\PhpNameTransliterator::latin((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         if ($words === []) {
             $words = [$method, ...preg_split('/[^A-Za-z0-9]+/', $path, -1, PREG_SPLIT_NO_EMPTY)];
         }

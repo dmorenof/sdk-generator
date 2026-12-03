@@ -31,11 +31,20 @@ Y lo que se sabe de la última sesión:
 
 ## Otros formatos de entrada
 
-Objetivo del proyecto: leer todo tipo de especificaciones. Hoy: Swagger 2.0, OpenAPI 3.0/3.1/3.2 y, desde la 1.16.0, **colecciones Postman v2.1/v2.0** ([docs/POSTMAN.md](docs/POSTMAN.md)).
+Objetivo del proyecto: leer todo tipo de especificaciones. Hoy: Swagger 2.0, OpenAPI 3.0/3.1/3.2, **colecciones Postman v2.1/v2.0** (1.16.0, [docs/POSTMAN.md](docs/POSTMAN.md)) y, sin publicar todavía, **RAML 1.0/0.8** ([docs/RAML.md](docs/RAML.md)) y **capturas HAR** ([docs/HAR.md](docs/HAR.md)).
+
+Orden propuesto para los siguientes (2026-12-03), por uso real y por lo que el runtime ya sabe hacer:
+1. **WSDL/SOAP**: lo usan muchas APIs españolas y de empresa (Catastro y Redsys tienen servicios SOAP). Exige trabajo en el runtime: sobre SOAP 1.1/1.2, XML ↔ DTO, faults como errores tipados.
+2. **GraphQL (SDL o introspección)**: muy extendido, pero no es REST: cada consulta es una operación que el usuario escribe. Encaja como un cliente tipado de las operaciones que se le den (`.graphql`), no como recursos.
+3. **API Blueprint**: Markdown de Apiary, en desuso; convertible a OpenAPI como RAML, pero necesita su propio analizador.
+4. **AsyncAPI**: describe mensajes (Kafka, MQTT, WebSocket), no peticiones; solo tiene sentido la parte HTTP, que es poca.
+5. **gRPC/protobuf**: solo con anotaciones de transcodificación HTTP (`google.api.http`).
+6. **Insomnia y Bruno** (exportaciones de colecciones, como Postman): baratos si alguien los pide.
 
 - [ ] **Postman, lo que falta:** autenticación `oauth1`, `digest`, `hawk`, `awsv4`, `ntlm` (hoy se genera sin ella y avisa; el runtime no tiene ninguna de ellas); probar con más colecciones reales y contra un servidor. Hecho en la rama sin publicar: fichero de entorno (`--postman-environment=`) y sobres nombrados por lo que envuelven (`Book`, `BookEnvelope` en vez de `Data`, `Data2`).
 - [x] **Segmentos de ruta numéricos:** `/status/404` fallaba con «PHP identifier must begin with a Latin letter: 404». Era solo de Postman (el nombre del recurso para los modelos); un contrato OpenAPI con `/status/404` ya generaba `Status\Resource404`. Arreglado en la rama sin publicar.
-- [ ] RAML, API Blueprint, AsyncAPI, GraphQL, WSDL, gRPC: sin empezar.
+- [ ] **RAML, lo que falta:** `discriminator`/`discriminatorValue` (hoy una unión de subtipos es `anyOf`, con aviso); cuerpos XML estructurados (el generador no los acepta, en general); 11 de los 532 documentos válidos del TCK de RAML 1.0 no se aceptan por eso o por una unión usada como tipo padre.
+- [ ] **HAR, lo que falta:** probarlo con capturas de aplicaciones reales (hoy, una captura de Chromium de un servidor local); identificadores que parecen palabras (`/users/ana`) quedan como parte de la ruta.
 
 ## Cobertura medida con especificaciones oficiales
 
