@@ -1,0 +1,38 @@
+openapi: 3.0.3
+info: {title: Users, version: 1.0.0}
+servers: [{url: https://api.example.test/v1}]
+paths:
+  /users:
+    post:
+      operationId: createUser
+      tags: [users]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewUser'}
+      responses:
+        '201':
+          description: created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+components:
+  schemas:
+    Role: {type: string, enum: [admin, user]}
+    NewUser:
+      type: object
+      required: [name, role]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 50}
+        age: {type: integer, minimum: 0, maximum: 150}
+        email: {type: string, format: email, pattern: '^[^@]+@[^@]+$'}
+        role: {$ref: '#/components/schemas/Role'}
+        tags: {type: array, maxItems: 3, items: {type: string}}
+    User:
+      allOf:
+        - $ref: '#/components/schemas/NewUser'
+        - type: object
+          required: [id]
+          properties:
+            id: {type: integer}

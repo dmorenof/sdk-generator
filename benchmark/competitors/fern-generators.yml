@@ -1,0 +1,14 @@
+api:
+  specs:
+    - openapi: ./openapi.yml
+groups:
+  php-sdk:
+    generators:
+      - name: fernapi/fern-php-sdk
+        version: 2.31.5
+        output:
+          location: local-file-system
+          path: ../sdks/php
+        config:
+          namespace: Bench\PokeApi
+          packageName: bench/pokeapi
