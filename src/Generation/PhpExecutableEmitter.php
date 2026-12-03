@@ -28,10 +28,25 @@ final class PhpExecutableEmitter
         private readonly string $packageName = 'example/generated-sdk',
         /** @var array<string,string> Route prefix => generated class. */
         private readonly array $apiGroups = [],
+        /** Embed each union branch's whole schema instead of its marks (see PhpContractEmitter). */
+        private readonly bool $unionSchemas = false,
     ) {}
 
     /** @var list<array{where: string, message: string}> */
     private array $repairs = [];
+
+    /** @var list<array{where: string, message: string}> */
+    private array $unionWarnings = [];
+
+    /**
+     * oneOf unions whose branches no mark tells apart, found by the last emission, and what the generated SDK does with such a value.
+     *
+     * @return list<array{where: string, message: string}>
+     */
+    public function unionWarnings(): array
+    {
+        return $this->unionWarnings;
+    }
 
     /**
      * What the last emission repaired in a contract read in repair mode.
@@ -47,9 +62,11 @@ final class PhpExecutableEmitter
     public function emit(ApiContract $contract): array
     {
         $this->securitySchemes = $contract->securitySchemes;
-        $contractEmitter = new PhpContractEmitter($this->namespace, $this->packageName);
+        $contractEmitter = new PhpContractEmitter($this->namespace, $this->packageName, $this->unionSchemas);
         $files = $contractEmitter->emit($contract);
+        $contract = $contractEmitter->emittedContract() ?? $contract;
         $this->repairs = $contractEmitter->repairs();
+        $this->unionWarnings = $contractEmitter->unionWarnings();
         $this->modelNames = new PhpModelNameResolver(
             $this->namespace,
             $contract->models,
