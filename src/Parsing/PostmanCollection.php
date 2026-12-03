@@ -842,6 +842,12 @@ final class PostmanCollection
             $list = is_array($wrapped) && isset($wrapped['items']);
             $keys[] = '<' . self::signature($list ? $wrapped['items'] : $wrapped) . ($list ? '>[]' : '>');
         }
+        // A HAL list (`{"count": 2, "_embedded": {"payments": [...]}, "_links": {...}}`) is told apart by what it embeds:
+        // the list of payments and the one of refunds are two classes.
+        $embedded = self::halCollection($schema);
+        if ($embedded !== null) {
+            $keys[] = '<_embedded.' . $embedded . '>';
+        }
         return implode("\n", $keys);
     }
 
@@ -862,6 +868,22 @@ final class PostmanCollection
             }
         }
         return null;
+    }
+
+    /**
+     * The key of the list a HAL collection embeds (`payments` in `{"_embedded": {"payments": [...]}}`): `_embedded` holding
+     * exactly one property, a list of objects. Null for anything else.
+     * @param array<string, mixed> $schema
+     */
+    private static function halCollection(array $schema): ?string
+    {
+        $embedded = $schema['properties']['_embedded'] ?? null;
+        if (!is_array($embedded) || !is_array($embedded['properties'] ?? null) || count($embedded['properties']) !== 1) {
+            return null;
+        }
+        $key = (string) array_key_first($embedded['properties']);
+        $list = $embedded['properties'][$key];
+        return is_array($list) && isset($list['items']) && is_array($list['items']) && is_array($list['items']['properties'] ?? null) ? $key : null;
     }
 
     /** @param array<string, mixed>|\stdClass $schema */
@@ -892,6 +914,11 @@ final class PostmanCollection
         }
         if ($payload !== null) {
             $name .= isset($schema['properties'][$payload]['items']) ? 'ListEnvelope' : 'Envelope';
+        }
+        // A HAL list is named after what it embeds: `PaymentList` for `{"_embedded": {"payments": [...]}}`.
+        $embedded = self::halCollection($schema);
+        if ($embedded !== null) {
+            $name = self::singular(self::pascal($embedded, 'Item')) . 'List';
         }
         $this->shapes[$signature]['members'][] = $schema;
         $this->shapes[$signature]['names'][$name] = ($this->shapes[$signature]['names'][$name] ?? 0) + $weight;
