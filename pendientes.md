@@ -1,6 +1,6 @@
 # Pendientes — sdk-generator
 
-> **Estado (2026-12-03):** publicada la **1.17.0** (RAML 1.0/0.8 y capturas HAR como entrada; Postman con fichero de entorno y sobres con nombre; rangos de tipos de medio como `*/*`). Antes la **1.16.0** (colecciones Postman) y la **1.15.4** (los elementos de las colecciones y mapas generados tienen tipo para el análisis estático; exige el runtime 1.14.1). Antes la **1.15.3** (corrige `components.pathItems` en OpenAPI 3.2; las reparaciones del documento pasan por una sola clase, sin cambiar el código generado; pruebas por dialecto; a la par del runtime 1.14.0). Antes la **1.15.2** (formato del código generado sobre la 1.15.1: arrays indentados y sin líneas en blanco dentro de llaves; la 1.15.1 arregló rutas demasiado largas en Stripe) (cobertura de especificaciones reales: formularios anidados, modo de reparación con aviso, Stripe, uDA, Sendbird, DeepL y otras 10 integraciones; a la par del runtime 1.13.0). La 1.14.0 fue la anterior (hooks en las clases de parámetros, clases de error compartidas).
+> **Estado (2026-12-04):** publicada la **2.0.0**: el generador pasa a `SDKGenerator\Generator` y el código generado usa el runtime `SDKGenerator\Runtime` (runtime 2.0.0), sin alias; también lleva las listas HAL de Postman con nombre propio (`PaymentList`, `RefundList`) y lo encontrado con las APIs RAML/Postman/HAR publicadas. Antes la **1.19.0** (uniones `anyOf`/`oneOf` con marcas, `SELECTOR`, en vez de esquemas embebidos: Stripe de 336 a 13,5 MB de PHP), la **1.18.0** (traslado a la organización y paquete `sdk-generator/sdk-generator`) y la **1.17.0** (RAML 1.0/0.8 y capturas HAR como entrada). Los 25 SDK generados de la organización están publicados con runtime `^2.0.0`.
 >
 > **Qué es este fichero:** lo que **falta**. Lo hecho y publicado está en [CHANGELOG.md](CHANGELOG.md); lo soportado, en [docs/SUPPORTED_SCOPE.md](docs/SUPPORTED_SCOPE.md).
 
@@ -10,7 +10,9 @@ Una versión se publica cuando el trabajo está **terminado y probado**, y solo 
 
 ## Probado contra servidores reales
 
-El workflow `Live public APIs` genera un SDK desde la especificación **sin modificar** de cada API pública, lo analiza con PHPStan al máximo y llama al servidor real. Hoy: Swagger Petstore v3 (OpenAPI 3.0), Swagger Petstore v2 (Swagger 2.0), Frankfurter (OpenAPI 3.1) y httpbin (Swagger 2.0). Cada API que se añadió encontró algo que arreglar. El contrato real de Casafari (OpenAPI 3.1) se genera estrictamente y se mide contra OpenAPI Generator con el workflow `audit-casafari` del runtime.
+El workflow `Live public APIs` genera un SDK desde la especificación **sin modificar** de cada API pública, lo analiza con PHPStan al máximo y llama al servidor real. Hoy: Swagger Petstore v3 (OpenAPI 3.0), Swagger Petstore v2 (Swagger 2.0), Frankfurter (OpenAPI 3.1) y httpbin (Swagger 2.0). Cada API que se añadió encontró algo que arreglar.
+
+- [ ] **Decidir qué hace el workflow cuando el servidor público falla.** Desde el 2026-11-23 sale en rojo casi siempre por Petstore v3, que devuelve 500 (servidor ajeno e inestable; el 2026-12-03, en `GET /store/inventory`); las otras tres APIs pasan. Opciones: contar un 5xx del servidor como aviso y no como fallo, o quitar Petstore v3. Mientras no se decida, cada lunes llega un correo de fallo. El contrato real de Casafari (OpenAPI 3.1) se genera estrictamente y se mide contra OpenAPI Generator con el workflow `audit-casafari` del runtime.
 
 ## Benchmarks
 
@@ -48,6 +50,8 @@ Orden propuesto para los siguientes (2026-12-03), por uso real y por lo que el r
 5. **gRPC/protobuf**: solo con anotaciones de transcodificación HTTP (`google.api.http`).
 6. **Insomnia y Bruno** (exportaciones de colecciones, como Postman): baratos si alguien los pide.
 
+- [ ] **SDKs anteriores a las uniones por marcas:** eLife, commercetools y Rick and Morty aún llevan `BRANCH_SCHEMAS`. Regenerarlos con la 2.0.0 cambia sus uniones (versión menor de cada uno).
+- [ ] **Mollie:** probarlo contra la API real (clave `test_` del titular).
 - [ ] **Postman, lo que falta:** autenticación `oauth1`, `digest`, `hawk`, `awsv4`, `ntlm` (hoy se genera sin ella y avisa; el runtime no tiene ninguna de ellas); probar con más colecciones reales y contra un servidor. Hecho en la 1.17.0: fichero de entorno (`--postman-environment=`) y sobres nombrados por lo que envuelven (`Book`, `BookEnvelope` en vez de `Data`, `Data2`).
 - [x] **Segmentos de ruta numéricos:** `/status/404` fallaba con «PHP identifier must begin with a Latin letter: 404». Era solo de Postman (el nombre del recurso para los modelos); un contrato OpenAPI con `/status/404` ya generaba `Status\Resource404`. Arreglado en la 1.17.0.
 - [ ] **RAML, lo que falta:** `discriminator`/`discriminatorValue` (hoy una unión de subtipos es `anyOf`, con aviso); cuerpos XML estructurados (el generador no los acepta, en general); 11 de los 532 documentos válidos del TCK de RAML 1.0 no se aceptan por eso o por una unión usada como tipo padre.
@@ -79,6 +83,7 @@ Orden propuesto para los siguientes (2026-12-03), por uso real y por lo que el r
 
 | Fecha | Cambio |
 | --- | --- |
+| 2026-12-04 | Cabecera al día con la 2.0.0; se anotan el criterio pendiente del workflow `Live public APIs`, los tres SDKs por regenerar y la prueba real de Mollie. |
 | 2026-11-25 | Publicadas 15 integraciones (`*-sdk`, 0.1.0 cada una), incluido SendGrid agrupado en un solo `sendgrid-sdk`; reparaciones del documento centralizadas en `RepairPolicy`. Se ponen al día las tablas de cobertura. |
 | 2026-11-24 | Se acepta un `type` repetido junto a un `$ref` y se renombran con sufijo las clases cuyo nombre PHP reserva; DeepL y SendGrid (13 → 46 de 46) se generan, Sendbird con su especificación corregida. Se anota la cobertura medida con especificaciones oficiales. |
 | 2026-11-23 | Se archiva la auditoría de noviembre (desfasada) y se reescribe esta hoja de ruta: solo lo pendiente, más la regla de publicación. |
