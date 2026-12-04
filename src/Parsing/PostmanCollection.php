@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 use InvalidArgumentException;
 
@@ -958,7 +958,7 @@ final class PostmanCollection
     private static function pascal(string $source, string $prefix): string
     {
         $source = (string) preg_replace('/(?<=[A-Za-z0-9])\.(?:php[0-9]?|aspx?|jsp|cgi)$/i', '', $source);
-        $words = preg_split('/[^A-Za-z0-9]+/', \Dmorenof\SdkGenerator\Generation\PhpNameTransliterator::latin($source), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = preg_split('/[^A-Za-z0-9]+/', \SDKGenerator\Generator\Generation\PhpNameTransliterator::latin($source), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $name = implode('', array_map('ucfirst', $words));
         return preg_match('/^[A-Za-z]/', $name) === 1 ? $name : $prefix . $name;
     }
@@ -978,7 +978,7 @@ final class PostmanCollection
     private function operationId(mixed $name, string $method, string $path): string
     {
         // `GET /books/{bookId}` is `getBooksBookId`: words split at separators and where a camelCase word changes case.
-        $words = preg_split('/[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/', \Dmorenof\SdkGenerator\Generation\PhpNameTransliterator::latin((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = preg_split('/[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/', \SDKGenerator\Generator\Generation\PhpNameTransliterator::latin((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         if ($words === []) {
             $words = [$method, ...preg_split('/[^A-Za-z0-9]+/', $path, -1, PREG_SPLIT_NO_EMPTY)];
         }

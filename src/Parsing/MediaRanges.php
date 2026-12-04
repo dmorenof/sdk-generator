@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 /**
  * A `content` key may be a media type range (OpenAPI: "a media type or media type range"): `*\/*` and `application/*` are

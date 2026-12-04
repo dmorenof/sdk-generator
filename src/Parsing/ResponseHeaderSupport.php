@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
-use Dmorenof\SdkGenerator\Contract\ResponseDefinition;
+use SDKGenerator\Generator\Contract\ResponseDefinition;
 
 /**
  * Which declared response headers the shared runtime can type, and the metadata it needs for them.

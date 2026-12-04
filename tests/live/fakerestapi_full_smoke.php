@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../../live-results/full-sdk/vendor/autoload.php';
 
-use Dmorenof\SdkRuntime\TypedArray;
+use SDKGenerator\Runtime\TypedArray;
 use Example\FakeRestComplete\Client;
 use Example\FakeRestComplete\DTOs\Activity;
 use Example\FakeRestComplete\Resources\Api\V1\Activities;

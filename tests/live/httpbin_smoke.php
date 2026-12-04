@@ -8,8 +8,8 @@ declare(strict_types=1);
  */
 require __DIR__ . '/../../live-results/httpbin-sdk/vendor/autoload.php';
 
-use Dmorenof\SdkRuntime\ApiException;
-use Dmorenof\SdkRuntime\Transport\RedirectPolicy;
+use SDKGenerator\Runtime\ApiException;
+use SDKGenerator\Runtime\Transport\RedirectPolicy;
 use Example\Httpbin\Client;
 use Example\Httpbin\Configuration;
 use Example\Httpbin\GetParams\Bearer as BearerParams;

@@ -32,7 +32,7 @@ The generated package uses Guzzle 7 by default, with optional PSR-18 dependency 
 use Example\ReadySdk\Client;
 use Example\ReadySdk\Api\Users\User;
 
-$config = new \Dmorenof\SdkRuntime\Configuration();
+$config = new \SDKGenerator\Runtime\Configuration();
 $config->baseUrl = 'https://api.example.com';
 $config->httpClient = $customPsr18Client;
 $config->headers = ['Authorization' => 'Bearer ' . $token];
@@ -47,8 +47,8 @@ Resources can also be instantiated directly. Every independent `Client::connect(
 
 Attach custom PSR-18/Guzzle HandlerStack middlewares, or register SDK middleware with `$config->middleware = [$middleware]` before connecting. SDK middleware offers `beforeRequest(RequestInterface $request)` and `afterResponse(RequestInterface $request, ResponseInterface $response)` hooks; middleware is reused by the resource classes sharing that client. Logs should not record authorization secrets or sensitive payloads by default.
 
-Resource methods contain generated typed argument and return declarations; HTTP execution lives in `Dmorenof\SdkRuntime\ApiClient`. DTOs, requests and responses inherit hydration, validation and JSON serialization from the shared `Dmorenof\SdkRuntime\DTO` hierarchy. The generator is required only at build time; generated packages depend on the separate versioned runtime package.
+Resource methods contain generated typed argument and return declarations; HTTP execution lives in `SDKGenerator\Runtime\ApiClient`. DTOs, requests and responses inherit hydration, validation and JSON serialization from the shared `SDKGenerator\Runtime\DTO` hierarchy. The generator is required only at build time; generated packages depend on the separate versioned runtime package.
 
-OpenAPI security schemes are applied to secured operations. Supply already-issued credentials through `Dmorenof\SdkRuntime\Security\SecurityCredentials`; `oauth2` and `openIdConnect` schemes are supported: give their name a token string or a runtime token provider (`OAuth2ClientCredentials`, `OAuth2AuthorizationCode`, see the runtime's authentication guide).
+OpenAPI security schemes are applied to secured operations. Supply already-issued credentials through `SDKGenerator\Runtime\Security\SecurityCredentials`; `oauth2` and `openIdConnect` schemes are supported: give their name a token string or a runtime token provider (`OAuth2ClientCredentials`, `OAuth2AuthorizationCode`, see the runtime's authentication guide).
 
 Automated tests simulate HTTP without real API credentials. The published 0.1.0 tag remains unchanged.

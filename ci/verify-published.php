@@ -41,7 +41,7 @@ runPublished([PHP_BINARY, dirname(__DIR__) . '/tests/preview-smoke.php', 'accoun
 echo "PUBLISHED_LOCAL_REFERENCES_OK", PHP_EOL;
 echo "PUBLISHED_PATH_ITEM_REFERENCES_OK", PHP_EOL;
 echo "PUBLISHED_MULTIFILE_REFERENCES_OK", PHP_EOL;
-$fileReport = (new \Dmorenof\SdkGenerator\Diagnostics\DocumentInspector())->inspectFile(dirname(__DIR__) . '/tests/fixtures/multifile-accounts/api.json');
+$fileReport = (new \SDKGenerator\Generator\Diagnostics\DocumentInspector())->inspectFile(dirname(__DIR__) . '/tests/fixtures/multifile-accounts/api.json');
 if (!$fileReport['strictlyAccepted'] || count($fileReport['sources'] ?? []) !== 8
     || $fileReport['sourceSha256'] !== hash_file('sha256', dirname(__DIR__) . '/tests/fixtures/multifile-accounts/api.json')) {
     throw new RuntimeException('Published generator did not fingerprint its local file graph.');
@@ -53,9 +53,9 @@ file_put_contents($directory . '/server-consumer.php', <<<'PHP'
 <?php
 declare(strict_types=1);
 require __DIR__ . '/servers/vendor/autoload.php';
-function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\Dmorenof\SdkRuntime\Security\SecurityCredentials $securityCredentials = null): \Dmorenof\SdkRuntime\Configuration
+function publishedConfiguration(string $baseUrl, ?\SDKGenerator\Runtime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\SDKGenerator\Runtime\Security\SecurityCredentials $securityCredentials = null): \SDKGenerator\Runtime\Configuration
 {
-    $configuration = new \Dmorenof\SdkRuntime\Configuration();
+    $configuration = new \SDKGenerator\Runtime\Configuration();
     $configuration->baseUrl = $baseUrl;
     $configuration->transport = $transport;
     $configuration->serverOverrides = $serverOverrides;
@@ -66,18 +66,18 @@ if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
     || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev')) {
     throw new RuntimeException('Generated SDK must run independently with a stable runtime.');
 }
-if (!(new \Example\PublishedServers\Configuration()) instanceof \Dmorenof\SdkRuntime\Configuration
+if (!(new \Example\PublishedServers\Configuration()) instanceof \SDKGenerator\Runtime\Configuration
     || (new ReflectionMethod(\Example\PublishedServers\Client::class, 'executeArguments'))->getDeclaringClass()->getName()
-        !== \Dmorenof\SdkRuntime\ApiClient::class) {
+        !== \SDKGenerator\Runtime\ApiClient::class) {
     throw new RuntimeException('Published SDK must inherit shared configuration and execution.');
 }
 echo "PUBLISHED_INHERITED_EXECUTOR_OK", PHP_EOL;
-$transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+$transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
     public array $urls = [];
-    public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+    public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
     {
         $this->urls[] = $url;
-        return new \Dmorenof\SdkRuntime\Transport\HttpResponse(204, '');
+        return new \SDKGenerator\Runtime\Transport\HttpResponse(204, '');
     }
 };
 $client = \Example\PublishedServers\Client::connect(publishedConfiguration('https://configured.test/v9', transport: $transport,
@@ -97,7 +97,7 @@ $nested = json_decode(file_get_contents(dirname(__DIR__) . '/tests/fixtures/acco
 $nested['components']['parameters']['Filter/~'] = [
     'name' => 'filter', 'in' => 'query', 'schema' => ['type' => 'string'], 'style' => 'deepObject',
 ];
-$report = (new \Dmorenof\SdkGenerator\Diagnostics\DocumentInspector())->inspect(json_encode($nested, JSON_THROW_ON_ERROR));
+$report = (new \SDKGenerator\Generator\Diagnostics\DocumentInspector())->inspect(json_encode($nested, JSON_THROW_ON_ERROR));
 $issues = array_values(array_filter($report['diagnostics'], static fn ($issue): bool => $issue->code === 'parameter_style'));
 if ($report['strictlyAccepted'] || !$report['generatable']
     || ($issues[0]->pointer ?? null) !== '/components/parameters/Filter~1~0/style') {
@@ -107,7 +107,7 @@ echo "PUBLISHED_NESTED_AUDIT_OK", PHP_EOL;
 $headerDocument = json_decode(file_get_contents(dirname(__DIR__) . '/tests/fixtures/accounts-openapi31.json'), true, 512, JSON_THROW_ON_ERROR);
 $headerDocument['components']['headers']['Page'] = ['schema' => ['type' => 'integer']];
 $headerDocument['paths']['/users/{id}']['get']['responses']['200']['headers']['X-Page'] = ['$ref' => '#/components/headers/Page'];
-$headerContract = (new \Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer())->fromJson(json_encode($headerDocument, JSON_THROW_ON_ERROR));
+$headerContract = (new \SDKGenerator\Generator\Parsing\SpecificationNormalizer())->fromJson(json_encode($headerDocument, JSON_THROW_ON_ERROR));
 if (($headerContract->operations[1]->responses[0]->headers['X-Page']['schema']['type'] ?? null) !== 'integer') {
     throw new RuntimeException('Published generator did not resolve header metadata.');
 }
@@ -120,9 +120,9 @@ file_put_contents($directory . '/security-consumer.php', <<<'PHP'
 <?php
 declare(strict_types=1);
 require __DIR__ . '/security/vendor/autoload.php';
-function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\Dmorenof\SdkRuntime\Security\SecurityCredentials $securityCredentials = null): \Dmorenof\SdkRuntime\Configuration
+function publishedConfiguration(string $baseUrl, ?\SDKGenerator\Runtime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\SDKGenerator\Runtime\Security\SecurityCredentials $securityCredentials = null): \SDKGenerator\Runtime\Configuration
 {
-    $configuration = new \Dmorenof\SdkRuntime\Configuration();
+    $configuration = new \SDKGenerator\Runtime\Configuration();
     $configuration->baseUrl = $baseUrl;
     $configuration->transport = $transport;
     $configuration->serverOverrides = $serverOverrides;
@@ -132,19 +132,19 @@ function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport
 if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')) {
     throw new RuntimeException('Security SDK must run independently.');
 }
-$transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
-    public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+$transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
+    public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
     {
         if ($method !== 'GET' || $url !== 'https://api.example.test/v1/users/88'
             || ($headers['Authorization'] ?? null) !== 'Bearer alias-token'
             || ($headers['X-API-Key'] ?? null) !== 'alias-key') {
             throw new RuntimeException('Published security aliases did not preserve credential names or headers.');
         }
-        return new \Dmorenof\SdkRuntime\Transport\HttpResponse(200, '{"id":88,"name":"Ada"}');
+        return new \SDKGenerator\Runtime\Transport\HttpResponse(200, '{"id":88,"name":"Ada"}');
     }
 };
 $client = \Example\PublishedSecurity\Client::connect(publishedConfiguration('https://api.example.test/v1', transport: $transport,
-    securityCredentials: new \Dmorenof\SdkRuntime\Security\SecurityCredentials(['Bearer' => 'alias-token', 'HeaderKey' => 'alias-key'])));
+    securityCredentials: new \SDKGenerator\Runtime\Security\SecurityCredentials(['Bearer' => 'alias-token', 'HeaderKey' => 'alias-key'])));
 if ($client->resource(\Example\PublishedSecurity\Resources\Users::class)->getById(88)->id !== 88) {
     throw new RuntimeException('Published security SDK hydration failed.');
 }
@@ -159,9 +159,9 @@ file_put_contents($directory . '/query-consumer.php', <<<'PHP'
 <?php
 declare(strict_types=1);
 require __DIR__ . '/query/vendor/autoload.php';
-function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\Dmorenof\SdkRuntime\Security\SecurityCredentials $securityCredentials = null): \Dmorenof\SdkRuntime\Configuration
+function publishedConfiguration(string $baseUrl, ?\SDKGenerator\Runtime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\SDKGenerator\Runtime\Security\SecurityCredentials $securityCredentials = null): \SDKGenerator\Runtime\Configuration
 {
-    $configuration = new \Dmorenof\SdkRuntime\Configuration();
+    $configuration = new \SDKGenerator\Runtime\Configuration();
     $configuration->baseUrl = $baseUrl;
     $configuration->transport = $transport;
     $configuration->serverOverrides = $serverOverrides;
@@ -172,13 +172,13 @@ if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
     || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev')) {
     throw new RuntimeException('Query SDK must use only a stable independent runtime.');
 }
-$transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
-    public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+$transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
+    public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
     {
         if ($url !== 'https://api.example.test/v1/items?codes=a%2Cb,x%20y&flags=true&flags=false&ids=1&ids=2') {
             throw new RuntimeException('Installed query list SDK produced the wrong URL.');
         }
-        return new \Dmorenof\SdkRuntime\Transport\HttpResponse(204, '');
+        return new \SDKGenerator\Runtime\Transport\HttpResponse(204, '');
     }
 };
 $client = \Example\PublishedQuery\Client::connect(publishedConfiguration('https://api.example.test/v1', transport: $transport));
@@ -195,9 +195,9 @@ file_put_contents($directory . '/delimited-consumer.php', <<<'PHP'
 <?php
 declare(strict_types=1);
 require __DIR__ . '/delimited/vendor/autoload.php';
-function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\Dmorenof\SdkRuntime\Security\SecurityCredentials $securityCredentials = null): \Dmorenof\SdkRuntime\Configuration
+function publishedConfiguration(string $baseUrl, ?\SDKGenerator\Runtime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\SDKGenerator\Runtime\Security\SecurityCredentials $securityCredentials = null): \SDKGenerator\Runtime\Configuration
 {
-    $configuration = new \Dmorenof\SdkRuntime\Configuration();
+    $configuration = new \SDKGenerator\Runtime\Configuration();
     $configuration->baseUrl = $baseUrl;
     $configuration->transport = $transport;
     $configuration->serverOverrides = $serverOverrides;
@@ -208,15 +208,15 @@ if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
     || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev')) {
     throw new RuntimeException('Delimited SDK must run independently with a stable runtime.');
 }
-$transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+$transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
     public int $calls = 0;
-    public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+    public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
     {
         if ($url !== 'https://api.example.test/v1/items?codes=a%2Cb%7C%C3%B1%2B%26&ids=1%202') {
             throw new RuntimeException('Installed delimited SDK produced the wrong URL.');
         }
         ++$this->calls;
-        return new \Dmorenof\SdkRuntime\Transport\HttpResponse(204, '');
+        return new \SDKGenerator\Runtime\Transport\HttpResponse(204, '');
     }
 };
 $client = \Example\PublishedDelimited\Client::connect(publishedConfiguration('https://api.example.test/v1', transport: $transport));
@@ -243,9 +243,9 @@ file_put_contents($directory . '/objects-consumer.php', <<<'PHP'
 <?php
 declare(strict_types=1);
 require __DIR__ . '/objects/vendor/autoload.php';
-function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\Dmorenof\SdkRuntime\Security\SecurityCredentials $securityCredentials = null): \Dmorenof\SdkRuntime\Configuration
+function publishedConfiguration(string $baseUrl, ?\SDKGenerator\Runtime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\SDKGenerator\Runtime\Security\SecurityCredentials $securityCredentials = null): \SDKGenerator\Runtime\Configuration
 {
-    $configuration = new \Dmorenof\SdkRuntime\Configuration();
+    $configuration = new \SDKGenerator\Runtime\Configuration();
     $configuration->baseUrl = $baseUrl;
     $configuration->transport = $transport;
     $configuration->serverOverrides = $serverOverrides;
@@ -256,12 +256,12 @@ if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
     || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev')) {
     throw new RuntimeException('Object SDK must run independently with a stable runtime.');
 }
-$transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+$transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
     public array $calls = [];
-    public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+    public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
     {
         $this->calls[] = compact('method', 'url', 'headers', 'body');
-        return new \Dmorenof\SdkRuntime\Transport\HttpResponse(204, '');
+        return new \SDKGenerator\Runtime\Transport\HttpResponse(204, '');
     }
 };
 $client = \Example\PublishedObjects\Client::connect(publishedConfiguration('https://api.example.test/v1', transport: $transport));
@@ -299,9 +299,9 @@ file_put_contents($directory . '/forms-consumer.php', <<<'PHP'
 <?php
 declare(strict_types=1);
 require __DIR__ . '/forms/vendor/autoload.php';
-function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\Dmorenof\SdkRuntime\Security\SecurityCredentials $securityCredentials = null): \Dmorenof\SdkRuntime\Configuration
+function publishedConfiguration(string $baseUrl, ?\SDKGenerator\Runtime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\SDKGenerator\Runtime\Security\SecurityCredentials $securityCredentials = null): \SDKGenerator\Runtime\Configuration
 {
-    $configuration = new \Dmorenof\SdkRuntime\Configuration();
+    $configuration = new \SDKGenerator\Runtime\Configuration();
     $configuration->baseUrl = $baseUrl;
     $configuration->transport = $transport;
     $configuration->serverOverrides = $serverOverrides;
@@ -312,12 +312,12 @@ if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
     || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev')) {
     throw new RuntimeException('Form SDK must run independently with a stable runtime.');
 }
-$transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+$transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
     public array $calls = [];
-    public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+    public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
     {
         $this->calls[] = compact('method', 'url', 'headers', 'body');
-        return new \Dmorenof\SdkRuntime\Transport\HttpResponse(204, '');
+        return new \SDKGenerator\Runtime\Transport\HttpResponse(204, '');
     }
 };
 $client = \Example\PublishedForms\Client::connect(publishedConfiguration('https://api.example.test/v1', transport: $transport));
@@ -356,9 +356,9 @@ file_put_contents($directory . '/swagger-forms-consumer.php', <<<'PHP'
 <?php
 declare(strict_types=1);
 require __DIR__ . '/swagger-forms/vendor/autoload.php';
-function publishedConfiguration(string $baseUrl, ?\Dmorenof\SdkRuntime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\Dmorenof\SdkRuntime\Security\SecurityCredentials $securityCredentials = null): \Dmorenof\SdkRuntime\Configuration
+function publishedConfiguration(string $baseUrl, ?\SDKGenerator\Runtime\Transport\TransportInterface $transport = null, array $serverOverrides = [], ?\SDKGenerator\Runtime\Security\SecurityCredentials $securityCredentials = null): \SDKGenerator\Runtime\Configuration
 {
-    $configuration = new \Dmorenof\SdkRuntime\Configuration();
+    $configuration = new \SDKGenerator\Runtime\Configuration();
     $configuration->baseUrl = $baseUrl;
     $configuration->transport = $transport;
     $configuration->serverOverrides = $serverOverrides;
@@ -369,12 +369,12 @@ if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
     || str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev')) {
     throw new RuntimeException('Swagger form SDK must run independently with a stable runtime.');
 }
-$transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+$transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
     public array $calls = [];
-    public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+    public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
     {
         $this->calls[] = compact('method', 'url', 'headers', 'body');
-        return new \Dmorenof\SdkRuntime\Transport\HttpResponse(204, '');
+        return new \SDKGenerator\Runtime\Transport\HttpResponse(204, '');
     }
 };
 $client = \Example\PublishedSwaggerForms\Client::connect(publishedConfiguration('https://api.example.test/v1', transport: $transport));
@@ -469,14 +469,14 @@ runPublished([PHP_BINARY, dirname(__DIR__) . '/tests/parameter-overrides-smoke.p
 $duplicates = json_decode(file_get_contents(dirname(__DIR__) . '/tests/fixtures/parameter-overrides-openapi31.json'), true, 512, JSON_THROW_ON_ERROR);
 $duplicates['paths']['/items/{id}']['parameters'][] = $duplicates['paths']['/items/{id}']['parameters'][0];
 $duplicateJson = json_encode($duplicates, JSON_THROW_ON_ERROR);
-$duplicateReport = (new \Dmorenof\SdkGenerator\Diagnostics\DocumentInspector())->inspect($duplicateJson);
+$duplicateReport = (new \SDKGenerator\Generator\Diagnostics\DocumentInspector())->inspect($duplicateJson);
 $duplicateIssues = array_values(array_filter($duplicateReport['diagnostics'], static fn ($issue): bool => $issue->code === 'duplicate_parameter'));
 if ($duplicateReport['strictlyAccepted'] || $duplicateReport['generatable']
     || ($duplicateIssues[0]->pointer ?? null) !== '/paths/~1items~1{id}/parameters/5') {
     throw new RuntimeException('Published generator did not diagnose masked duplicate parameters.');
 }
 try {
-    (new \Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer())->fromJson($duplicateJson);
+    (new \SDKGenerator\Generator\Parsing\SpecificationNormalizer())->fromJson($duplicateJson);
     throw new RuntimeException('Published generator silently overwrote duplicate parameters.');
 } catch (InvalidArgumentException) {
 }

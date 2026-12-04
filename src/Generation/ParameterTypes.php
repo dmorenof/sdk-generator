@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Generation;
+namespace SDKGenerator\Generator\Generation;
 
 /**
  * The PHP types the contract emitter chose for HTTP parameters that are not plain scalars, by operation ID,

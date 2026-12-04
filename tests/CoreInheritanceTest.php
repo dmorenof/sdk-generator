@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -44,13 +44,13 @@ final class CoreInheritanceTest extends TestCase
     {
         $files = self::generated();
         self::assertArrayNotHasKey('src/Core/DTO.php', $files);
-        self::assertTrue(is_subclass_of(\Example\InheritanceSdk\DTOs\User::class, \Dmorenof\SdkRuntime\DTO::class));
-        self::assertTrue(is_subclass_of(\Example\InheritanceSdk\DTOs\NewUser::class, \Dmorenof\SdkRuntime\DTO::class));
-        self::assertTrue(is_subclass_of(\Example\InheritanceSdk\DTOs\User::class, \Dmorenof\SdkRuntime\DTO::class));
-        self::assertTrue(is_subclass_of(\Example\InheritanceSdk\DTOs\Profile::class, \Dmorenof\SdkRuntime\DTO::class));
-        self::assertTrue(is_subclass_of(\Dmorenof\SdkRuntime\Request::class, \Dmorenof\SdkRuntime\DTO::class));
-        self::assertTrue(is_subclass_of(\Dmorenof\SdkRuntime\Response::class, \Dmorenof\SdkRuntime\DTO::class));
-        self::assertTrue(is_subclass_of(\Example\InheritanceSdk\Collections\StringCollection::class, \Dmorenof\SdkRuntime\TypedArray::class));
+        self::assertTrue(is_subclass_of(\Example\InheritanceSdk\DTOs\User::class, \SDKGenerator\Runtime\DTO::class));
+        self::assertTrue(is_subclass_of(\Example\InheritanceSdk\DTOs\NewUser::class, \SDKGenerator\Runtime\DTO::class));
+        self::assertTrue(is_subclass_of(\Example\InheritanceSdk\DTOs\User::class, \SDKGenerator\Runtime\DTO::class));
+        self::assertTrue(is_subclass_of(\Example\InheritanceSdk\DTOs\Profile::class, \SDKGenerator\Runtime\DTO::class));
+        self::assertTrue(is_subclass_of(\SDKGenerator\Runtime\Request::class, \SDKGenerator\Runtime\DTO::class));
+        self::assertTrue(is_subclass_of(\SDKGenerator\Runtime\Response::class, \SDKGenerator\Runtime\DTO::class));
+        self::assertTrue(is_subclass_of(\Example\InheritanceSdk\Collections\StringCollection::class, \SDKGenerator\Runtime\TypedArray::class));
         self::assertSame('string', (new \Example\InheritanceSdk\Collections\StringCollection())->getExpectedType());
         $property = (new \ReflectionClass(\Example\InheritanceSdk\DTOs\User::class))->getProperty('profile');
         self::assertSame(\Example\InheritanceSdk\DTOs\Profile::class, $property->getType()->getName());
@@ -93,10 +93,10 @@ final class CoreInheritanceTest extends TestCase
 
     public function testRequestAndResponseInheritJsonBehavior(): void
     {
-        $request = new class((object) ['name' => 'example']) extends \Dmorenof\SdkRuntime\Request {
+        $request = new class((object) ['name' => 'example']) extends \SDKGenerator\Runtime\Request {
             public string $name;
         };
-        $response = new class((object) ['result' => 'accepted']) extends \Dmorenof\SdkRuntime\Response {
+        $response = new class((object) ['result' => 'accepted']) extends \SDKGenerator\Runtime\Response {
             public string $result;
         };
         self::assertSame('{"name":"example"}', (string) $request);
@@ -105,15 +105,15 @@ final class CoreInheritanceTest extends TestCase
 
     public function testAMissingRequiredOutgoingFieldIsNotCheckedWhenSending(): void
     {
-        $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+        $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
             public int $calls = 0;
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
                 $this->calls++;
                 throw new \LogicException('Should not send invalid DTO');
             }
         };
-        $client = \Example\InheritanceSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
+        $client = \Example\InheritanceSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
         // A call only serializes: the model is sent as it is, and the transport (which refuses everything) is reached.
         try {
             $client->resource(\Example\InheritanceSdk\Resources\Users::class)->post(new \Example\InheritanceSdk\DTOs\NewUser());

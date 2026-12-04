@@ -6,7 +6,7 @@ require __DIR__ . '/../../live-results/fakerest-sdk/vendor/autoload.php';
 use Example\FakeRestLive\Client;
 use Example\FakeRestLive\DTOs\Activity;
 use Example\FakeRestLive\Resources\Api\V1\Activities;
-use Dmorenof\SdkRuntime\TypedArray;
+use SDKGenerator\Runtime\TypedArray;
 
 $client = Client::connect('https://fakerestapi.azurewebsites.net');
 $api = $client->resource(Activities::class);

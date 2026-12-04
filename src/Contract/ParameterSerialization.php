@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Contract;
+namespace SDKGenerator\Generator\Contract;
 
 /** Explicit source options; null means the dialect/location default applies. */
 final readonly class ParameterSerialization

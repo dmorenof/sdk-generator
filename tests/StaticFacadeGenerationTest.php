@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -60,7 +60,7 @@ final class StaticFacadeGenerationTest extends TestCase
         $config->baseUrl = 'https://api.example.test/v1';
         $config->httpClient = new GuzzleClient(['handler' => $stack]);
         $config->headers = ['Authorization' => 'Bearer test'];
-        $config->middleware[] = new class($events) implements \Dmorenof\SdkRuntime\Transport\HttpMiddlewareInterface {
+        $config->middleware[] = new class($events) implements \SDKGenerator\Runtime\Transport\HttpMiddlewareInterface {
             public function __construct(private \ArrayObject $events) {}
             public function beforeRequest(RequestInterface $request): RequestInterface
             {

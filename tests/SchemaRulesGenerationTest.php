@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -79,7 +79,7 @@ final class SchemaRulesGenerationTest extends TestCase {
                 public function __construct(private float|int $number) {}
                 public function sendRequest(\Psr\Http\Message\RequestInterface $request): \Psr\Http\Message\ResponseInterface { return new \GuzzleHttp\Psr7\Response(200, [], json_encode($this->number, JSON_THROW_ON_ERROR)); }
             };
-            $resource = \Example\SchemaRulesSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://example.test', httpClient: $http))->resource(\Example\SchemaRulesSdk\Resources\Scalar::class);
+            $resource = \Example\SchemaRulesSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://example.test', httpClient: $http))->resource(\Example\SchemaRulesSdk\Resources\Scalar::class);
             self::assertEquals((float) $number, $resource->get());
         }
         $document = self::document(); $document['paths']['/scalar']['get']['responses']['201'] = $document['paths']['/scalar']['get']['responses']['200'];

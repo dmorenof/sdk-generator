@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 final class NativeModelInheritanceTest extends TestCase
@@ -124,7 +124,7 @@ final class NativeModelInheritanceTest extends TestCase
                 ['$ref' => '#/components/schemas/Left'], ['$ref' => '#/components/schemas/Right'],
             ]],
         ]);
-        self::assertStringContainsString('extends \\Dmorenof\\SdkRuntime\\DTO', $files['src/DTOs/Both.php']);
+        self::assertStringContainsString('extends \\SDKGenerator\\Runtime\\DTO', $files['src/DTOs/Both.php']);
         self::assertStringContainsString('public string $a;', $files['src/DTOs/Both.php']);
         self::assertStringContainsString('public string $b;', $files['src/DTOs/Both.php']);
     }

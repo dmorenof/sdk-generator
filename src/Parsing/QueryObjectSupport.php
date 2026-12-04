@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
-use Dmorenof\SdkGenerator\Contract\ModelDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
-use Dmorenof\SdkGenerator\Contract\ParameterDefinition;
-use Dmorenof\SdkGenerator\Contract\ParameterSerialization;
+use SDKGenerator\Generator\Contract\ModelDefinition;
+use SDKGenerator\Generator\Contract\SchemaDefinition;
+use SDKGenerator\Generator\Contract\SchemaKind;
+use SDKGenerator\Generator\Contract\ParameterDefinition;
+use SDKGenerator\Generator\Contract\ParameterSerialization;
 
 /** Flat scalar OpenAPI parameter objects share schemas across deepObject/form/simple. */
 final class QueryObjectSupport

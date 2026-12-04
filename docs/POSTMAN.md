@@ -7,7 +7,7 @@ php bin/generate-sdk.php My\ API.postman_collection.json build/my-sdk 'Acme\MySd
 php bin/generate-sdk.php --inspect My\ API.postman_collection.json
 ```
 
-The file is recognised by its `info.schema` (`https://schema.getpostman.com/json/collection/v2.1.0/collection.json`). It is read as the OpenAPI 3.1 document it describes (`Dmorenof\SdkGenerator\Parsing\PostmanCollection::toOpenApi()`), and from there the generator works exactly as with any contract: the same audit, repairs, `--strict`, `--skip-unsupported` and emitted SDK.
+The file is recognised by its `info.schema` (`https://schema.getpostman.com/json/collection/v2.1.0/collection.json`). It is read as the OpenAPI 3.1 document it describes (`SDKGenerator\Generator\Parsing\PostmanCollection::toOpenApi()`), and from there the generator works exactly as with any contract: the same audit, repairs, `--strict`, `--skip-unsupported` and emitted SDK.
 
 ## A collection is examples, not a contract
 

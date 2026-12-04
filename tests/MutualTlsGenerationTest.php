@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Diagnostics\ContractAuditor;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Diagnostics\ContractAuditor;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 /** A `mutualTLS` scheme (OpenAPI 3.1): the client presents a certificate in the TLS handshake. */
@@ -78,8 +78,8 @@ final class MutualTlsGenerationTest extends TestCase
             };
             $config = new \Example\MtlsRun\Configuration();
             $config->httpClient = new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create($handler)]);
-            $config->securityCredentials = new \Dmorenof\SdkRuntime\Security\SecurityCredentials([
-                'mtls' => \Dmorenof\SdkRuntime\Security\ClientCertificate::fromFiles('/etc/client.pem', '/etc/client.key', 'pw'),
+            $config->securityCredentials = new \SDKGenerator\Runtime\Security\SecurityCredentials([
+                'mtls' => \SDKGenerator\Runtime\Security\ClientCertificate::fromFiles('/etc/client.pem', '/etc/client.key', 'pw'),
             ]);
             \Example\MtlsRun\Client::configure($config);
             $client = \Example\MtlsRun\Client::current();

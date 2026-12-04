@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkGenerator\Diagnostics\DocumentInspector;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Diagnostics\DocumentInspector;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -63,7 +63,7 @@ final class ParameterContentGenerationTest extends TestCase
         $config = new \Example\ContentSdk\Configuration();
         $config->httpClient = $http;
         $config->headers = ['Cookie' => 'default=base'];
-        $config->securityCredentials = new \Dmorenof\SdkRuntime\Security\SecurityCredentials(['Key' => 'token+/==']);
+        $config->securityCredentials = new \SDKGenerator\Runtime\Security\SecurityCredentials(['Key' => 'token+/==']);
         \Example\ContentSdk\Client::configure($config);
         $path = new \Example\ContentSdk\PathParams\Items\BySelector\ByToken((object) ['selector' => (object) ['code' => 'path/x', 'flag' => false], 'token' => 'a/b%']);
         $values = ['body' => (object) ['id' => 7, 'name' => 'query/x'], 'records' => [(object) ['id' => 8, 'name' => 'row/x']], 'empty' => [], 'scalar' => '', 'active' => false, 'values' => (object) ['0' => 'zero'], 'plain' => '100% / ñ', 'optional' => null, 'X-JSON' => (object) ['code' => 'header/x', 'flag' => false], 'X-Trace' => 'h,/=x', 'session' => 'a+/b==', 'theme' => 'a/b'];
@@ -72,7 +72,7 @@ final class ParameterContentGenerationTest extends TestCase
         $values['queryBody'] = $values['body'];
         $values['body'] = (object) ['id' => 9, 'name' => 'body/x'];
         $post = new \Example\ContentSdk\PostParams\Items\BySelector\ByToken((object) $values);
-        $client = \Example\ContentSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make($config->baseUrl, httpClient: $http, headers: $config->headers, securityCredentials: $config->securityCredentials));
+        $client = \Example\ContentSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make($config->baseUrl, httpClient: $http, headers: $config->headers, securityCredentials: $config->securityCredentials));
         $resource = $client->resource(\Example\ContentSdk\Resources\Items\BySelector::class);
         $resource->postByToken($path, $post);
         $expectedQuery = 'active=false&body='.rawurlencode('{"name":"query\/x"}').'&empty=%5B%5D&plain=100%25%20%2F%20%C3%B1&records='.rawurlencode('[{"name":"row\/x"}]').'&scalar=%22%22&values='.rawurlencode('{"0":"zero"}');

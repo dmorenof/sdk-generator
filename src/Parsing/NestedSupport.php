@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
-use Dmorenof\SdkGenerator\Contract\ModelDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
+use SDKGenerator\Generator\Contract\ModelDefinition;
+use SDKGenerator\Generator\Contract\SchemaDefinition;
+use SDKGenerator\Generator\Contract\SchemaKind;
 
 /**
  * Data a `deepObject` parameter or form field can carry at any depth (`a[b][0][c]=v`): scalars, objects, lists and unions of

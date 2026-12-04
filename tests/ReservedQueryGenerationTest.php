@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkGenerator\Diagnostics\DocumentInspector;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Diagnostics\DocumentInspector;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -84,7 +84,7 @@ final class ReservedQueryGenerationTest extends TestCase
         };
         $configuration = new \Example\ReservedSdk\Configuration();
         $configuration->httpClient = $http;
-        $configuration->securityCredentials = new \Dmorenof\SdkRuntime\Security\SecurityCredentials(['Key' => '%2F']);
+        $configuration->securityCredentials = new \SDKGenerator\Runtime\Security\SecurityCredentials(['Key' => '%2F']);
         \Example\ReservedSdk\Client::configure($configuration);
         $values = ['q' => 'a/b%26c?x', 'body' => 'query/body', 'labels' => ['a/b', 'c?d'], 'filter' => (object) ['code' => 'x/y'], 'plain' => 'a/b', 'k' => 'ignored/value', 'X-Trace' => 'h/x', 'theme' => 'a/b'];
         $get = new \Example\ReservedSdk\GetParams\Items((object) $values);
@@ -92,7 +92,7 @@ final class ReservedQueryGenerationTest extends TestCase
         $values['queryBody'] = $values['body'];
         $values['body'] = (object) ['name' => 'body/x'];
         $post = new \Example\ReservedSdk\PostParams\Items((object) $values);
-        $resource = \Example\ReservedSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make($configuration->baseUrl, httpClient: $http, securityCredentials: $configuration->securityCredentials))->resource(\Example\ReservedSdk\Resources\Items::class);
+        $resource = \Example\ReservedSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make($configuration->baseUrl, httpClient: $http, securityCredentials: $configuration->securityCredentials))->resource(\Example\ReservedSdk\Resources\Items::class);
         $resource->post($post);
         foreach ($http->requests as $request) {
             self::assertSame('https://example.test/items?body=query/body&filter%5Bcode%5D=x/y&k=%252F&labels=a/b&labels=c?d&plain=a%2Fb&q=a/b%26c?x', (string) $request->getUri());

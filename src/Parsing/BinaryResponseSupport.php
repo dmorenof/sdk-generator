@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 /** The bounded raw-response codec; JSON keeps selection priority. */
 final class BinaryResponseSupport

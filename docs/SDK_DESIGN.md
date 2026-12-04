@@ -4,10 +4,10 @@ El objetivo es automatizar la forma de construir integraciones PHP del autor: cl
 
 ## Responsabilidades
 
-- `Dmorenof\SdkRuntime\ApiClient` mantiene clientes independientes que comparten explícitamente transporte, credenciales y middleware entre sus recursos.
+- `SDKGenerator\Runtime\ApiClient` mantiene clientes independientes que comparten explícitamente transporte, credenciales y middleware entre sus recursos.
 - `Client` hereda del runtime el mapeo de argumentos, preparación y ejecución HTTP. `Configuration` hereda las opciones comunes y declara únicamente el baseUrl de la API. Las clases `Resources` contienen las operaciones ejecutables tipadas. Las fachadas estáticas reflejan exactamente los namespaces de las rutas y delegan en el cliente configurado.
-- `Dmorenof\SdkRuntime\DTO` implementa conversión, validación y serialización reutilizables. El contexto HTTP determina la dirección de validación, conservando una sola clase base para todos los datos. La hidratación de respuestas, mapas y uniones reutiliza esa conversión.
-- Las clases generadas de modelo declaran campos y restricciones. Las colecciones heredan de `Dmorenof\SdkRuntime\TypedArray`, apoyado en la biblioteca TypedArray.
+- `SDKGenerator\Runtime\DTO` implementa conversión, validación y serialización reutilizables. El contexto HTTP determina la dirección de validación, conservando una sola clase base para todos los datos. La hidratación de respuestas, mapas y uniones reutiliza esa conversión.
+- Las clases generadas de modelo declaran campos y restricciones. Las colecciones heredan de `SDKGenerator\Runtime\TypedArray`, apoyado en la biblioteca TypedArray.
 
 La colección se reutiliza cuando coincide el tipo PHP de elemento, su nullabilidad y sus restricciones. Las colecciones de primitivas sin restricciones tienen nombres comunes como `StringCollection`. No se fusionan enums de dominios distintos solo porque coincidan sus valores. Una unión `anyOf` de enums finitos con el mismo tipo base se representa como un enum con la unión de valores; `oneOf` conserva su comprobación de coincidencia única.
 

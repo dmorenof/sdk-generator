@@ -7,7 +7,7 @@ php bin/generate-sdk.php api.raml build/my-sdk 'Acme\MySdk' acme/my-sdk
 php bin/generate-sdk.php --inspect api.raml
 ```
 
-The file is recognised by its first line (`#%RAML 1.0` or `#%RAML 0.8`), whatever its extension. It is read as the OpenAPI 3.1 document it describes (`Dmorenof\SdkGenerator\Parsing\RamlDocument::toOpenApi()`), and from there the generator works exactly as with any contract: the same audit, repairs, `--strict`, `--skip-unsupported` and emitted SDK. A RAML 1.0 **Extension** or **Overlay** can be passed too: it is read as the API it `extends`, with its own nodes on top.
+The file is recognised by its first line (`#%RAML 1.0` or `#%RAML 0.8`), whatever its extension. It is read as the OpenAPI 3.1 document it describes (`SDKGenerator\Generator\Parsing\RamlDocument::toOpenApi()`), and from there the generator works exactly as with any contract: the same audit, repairs, `--strict`, `--skip-unsupported` and emitted SDK. A RAML 1.0 **Extension** or **Overlay** can be passed too: it is read as the API it `extends`, with its own nodes on top.
 
 RAML is a contract, like OpenAPI, so almost everything maps one to one. What has no equivalent, or had to be read in a particular way, is printed as a `raml_conversion` warning (and listed by `--inspect`). A warning does not make `--strict` refuse the document.
 

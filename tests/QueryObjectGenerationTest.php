@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Diagnostics\DocumentInspector;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkRuntime\Transport\HttpResponse;
-use Dmorenof\SdkRuntime\Transport\TransportInterface;
+use SDKGenerator\Generator\Diagnostics\DocumentInspector;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Runtime\Transport\HttpResponse;
+use SDKGenerator\Runtime\Transport\TransportInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -69,7 +69,7 @@ final class QueryObjectGenerationTest extends TestCase
             }
         }
         $transport = new DeepQueryTransport();
-        $client = \Example\NullableDeepQuery\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
+        $client = \Example\NullableDeepQuery\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
         // A call only serializes: a required parameter that is null is sent as the nothing it is.
         $client->resource(\Example\NullableDeepQuery\Resources\Items::class)->get(new \Example\NullableDeepQuery\GetParams\Items((object) ['filter' => null]));
         self::assertCount(1, $transport->calls);
@@ -78,7 +78,7 @@ final class QueryObjectGenerationTest extends TestCase
     public function testGetQueryBodyNameIsNotSentAsAJsonRequestBody(): void
     {
         $transport = new DeepQueryTransport();
-        $client = \Example\DeepQuery\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
+        $client = \Example\DeepQuery\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
         $params = new \Example\DeepQuery\GetParams\Items((object) [
             'body' => (object) ['city-name' => 'Madrid'],
             'filter' => (object) ['city-name' => 'ñ &+', 'active' => false, 'state' => 'open', 'internal' => 'hidden', 'secret' => 'yes'],
@@ -115,7 +115,7 @@ final class QueryObjectGenerationTest extends TestCase
         $history = [];
         $stack = \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\MockHandler([new \GuzzleHttp\Psr7\Response(204)]));
         $stack->push(\GuzzleHttp\Middleware::history($history));
-        $client = \Example\DeepQuery\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', new \GuzzleHttp\Client(['handler' => $stack])));
+        $client = \Example\DeepQuery\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', new \GuzzleHttp\Client(['handler' => $stack])));
         $params = new \Example\DeepQuery\PostParams\Items((object) [
             'filter' => (object) ['city-name' => 'Madrid'], 'body' => (object) ['filter' => 'json'],
         ]);
@@ -127,7 +127,7 @@ final class QueryObjectGenerationTest extends TestCase
     public function testAbsentNullAndEmptyMapOmitQueryButEmptyStringValueIsExplicit(): void
     {
         $transport = new DeepQueryTransport();
-        $client = \Example\DeepQuery\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
+        $client = \Example\DeepQuery\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
         $resource = $client->resource(\Example\DeepQuery\Resources\Items::class);
         $resource->get(new \Example\DeepQuery\GetParams\Items((object) ['filter' => null, 'options' => (object) []]));
         self::assertSame('https://api.example.test/v1/items', $transport->calls[0]['url']);
@@ -139,7 +139,7 @@ final class QueryObjectGenerationTest extends TestCase
     public function testInvalidEnumsRulesUnknownFieldsAndMapMutationsFailBeforeHttp(): void
     {
         $transport = new DeepQueryTransport();
-        $client = \Example\DeepQuery\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
+        $client = \Example\DeepQuery\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
         foreach ([['filter' => (object) []], ['filter' => (object) ['city-name' => '']],
             ['filter' => (object) ['city-name' => 'Madrid', 'state' => 'unknown']],
             ['filter' => (object) ['city-name' => 'Madrid', 'unknown' => 'x']],

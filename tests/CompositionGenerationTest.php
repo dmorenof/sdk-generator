@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Contract\SchemaKind;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 final class CompositionGenerationTest extends TestCase
@@ -144,8 +144,8 @@ final class CompositionGenerationTest extends TestCase
     {
         $files = self::generated();
         self::assertArrayNotHasKey('src/Core/AnyOf.php', $files);
-        self::assertStringContainsString('extends \\Dmorenof\\SdkRuntime\\AnyOf', $files['src/DTOs/AnyOfPayment.php']);
-        self::assertStringContainsString('extends \\Dmorenof\\SdkRuntime\\OneOf', $files['src/DTOs/OneOfUniquePayment.php']);
+        self::assertStringContainsString('extends \\SDKGenerator\\Runtime\\AnyOf', $files['src/DTOs/AnyOfPayment.php']);
+        self::assertStringContainsString('extends \\SDKGenerator\\Runtime\\OneOf', $files['src/DTOs/OneOfUniquePayment.php']);
         self::assertStringContainsString('\\Example\\CompositionSdk\\DTOs\\AnyOfPayment $payment', $files['src/DTOs/Invoice.php']);
         self::assertStringContainsString('public ?int $limit', $files['src/DTOs/ScalarContainer.php']);
         self::assertStringContainsString("'limit' =>", $files['src/DTOs/ScalarContainer.php']);
@@ -222,7 +222,7 @@ final class CompositionGenerationTest extends TestCase
             'public ?\\Example\\CompositionSdk\\DTOs\\MarketAnalyticsApi\\Ranges\\IntRangeSchema3 $bathrooms_range;',
             $files['src/DTOs/RangeInput.php'],
         );
-        self::assertStringContainsString('final class IntRangeSchema3 extends \\Dmorenof\\SdkRuntime\\DTO', $files['src/DTOs/MarketAnalyticsApi/Ranges/IntRangeSchema3.php']);
+        self::assertStringContainsString('final class IntRangeSchema3 extends \\SDKGenerator\\Runtime\\DTO', $files['src/DTOs/MarketAnalyticsApi/Ranges/IntRangeSchema3.php']);
         self::assertStringContainsString('public ?int $min', $files['src/DTOs/MarketAnalyticsApi/Ranges/IntRangeSchema3.php']);
         self::assertStringContainsString('public ?int $max', $files['src/DTOs/MarketAnalyticsApi/Ranges/IntRangeSchema3.php']);
 

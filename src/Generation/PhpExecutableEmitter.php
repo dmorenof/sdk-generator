@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Generation;
+namespace SDKGenerator\Generator\Generation;
 
-use Dmorenof\SdkGenerator\Contract\ApiContract;
-use Dmorenof\SdkGenerator\Contract\SecuritySchemeDefinition;
+use SDKGenerator\Generator\Contract\ApiContract;
+use SDKGenerator\Generator\Contract\SecuritySchemeDefinition;
 
 /**
  * End-to-end HTTP SDK emitter.

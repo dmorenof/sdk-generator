@@ -29,7 +29,7 @@ $http = empty($argv[2]) ? new class($cases) implements \Psr\Http\Client\ClientIn
         return new \GuzzleHttp\Psr7\Response($status, ['Content-Type' => 'application/json'], $body);
     }
 } : null;
-$resource = \Example\StatusSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make(empty($argv[2]) ? 'https://api.example.test/v1' : $argv[2], httpClient: $http))
+$resource = \Example\StatusSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make(empty($argv[2]) ? 'https://api.example.test/v1' : $argv[2], httpClient: $http))
     ->resource(\Example\StatusSdk\Resources\Users::class);
 foreach (['GET', 'POST'] as $verb) {
     foreach ($cases as $scenario => [$status, $body]) {
@@ -42,7 +42,7 @@ foreach (['GET', 'POST'] as $verb) {
                 $values->queryBody = 'query body'; $values->body = (object) ['name' => 'export'];
                 $result = $resource->post(new \Example\StatusSdk\PostParams\Users($values));
             }
-        } catch (\Dmorenof\SdkRuntime\ApiException $e) {
+        } catch (\SDKGenerator\Runtime\ApiException $e) {
             if ($status < 400 || $e->response->status !== $status || $e->response->body !== $body
                 || ($status === 400 && !$e->error instanceof \Example\StatusSdk\DTOs\Problem)) {
                 throw new RuntimeException('Wrong error response behavior.', previous: $e);

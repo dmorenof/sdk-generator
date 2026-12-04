@@ -8,17 +8,17 @@ if (\Composer\InstalledVersions::isInstalled('sdk-generator/sdk-generator')
     || (getenv('SDK_RUNTIME_REF') === false && str_contains((string) \Composer\InstalledVersions::getPrettyVersion('sdk-generator/sdk-runtime'), 'dev'))) {
     throw new RuntimeException('Multipart SDK must run independently with a stable runtime.');
 }
-$transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+$transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
     public array $calls = [];
-    public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+    public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
     {
         $this->calls[] = compact('method', 'url', 'headers', 'body');
-        return new \Dmorenof\SdkRuntime\Transport\HttpResponse(204, '');
+        return new \SDKGenerator\Runtime\Transport\HttpResponse(204, '');
     }
 };
 $realHttp = isset($argv[2]) && $argv[2] !== '';
 $fileContentType = $argv[3] ?? 'image/png';
-$client = \Example\MultipartSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make($realHttp ? $argv[2] : 'https://api.example.test/v1',
+$client = \Example\MultipartSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make($realHttp ? $argv[2] : 'https://api.example.test/v1',
     transport: $realHttp ? null : $transport));
 $items = $client->resource(\Example\MultipartSdk\Resources\Items::class);
 $params = new \Example\MultipartSdk\PostParams\Items((object) [

@@ -7,8 +7,8 @@ declare(strict_types=1);
  */
 require __DIR__ . '/../../live-results/petstore3-sdk/vendor/autoload.php';
 
-use Dmorenof\SdkRuntime\ApiException;
-use Dmorenof\SdkRuntime\Security\SecurityCredentials;
+use SDKGenerator\Runtime\ApiException;
+use SDKGenerator\Runtime\Security\SecurityCredentials;
 use Example\Petstore\Client;
 use Example\Petstore\Collections\StringCollection;
 use Example\Petstore\Configuration;

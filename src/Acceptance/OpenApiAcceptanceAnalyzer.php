@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Acceptance;
+namespace SDKGenerator\Generator\Acceptance;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Diagnostics\ContractAuditor;
-use Dmorenof\SdkGenerator\Diagnostics\Diagnostic;
-use Dmorenof\SdkGenerator\Diagnostics\JsonPointer;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkGenerator\Parsing\LocalObjectResolver;
-use Dmorenof\SdkGenerator\Parsing\LocalReferenceException;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Diagnostics\ContractAuditor;
+use SDKGenerator\Generator\Diagnostics\Diagnostic;
+use SDKGenerator\Generator\Diagnostics\JsonPointer;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Parsing\LocalObjectResolver;
+use SDKGenerator\Generator\Parsing\LocalReferenceException;
 use InvalidArgumentException;
 use JsonException;
 use Symfony\Component\Yaml\Exception\ParseException;
@@ -27,10 +27,10 @@ final class OpenApiAcceptanceAnalyzer
 
     public function analyzeFile(string $file, ?string $referenceRoot = null): array
     {
-        return $this->analyzeBundle((new \Dmorenof\SdkGenerator\Parsing\LocalFileBundler())->bundle($file, $referenceRoot));
+        return $this->analyzeBundle((new \SDKGenerator\Generator\Parsing\LocalFileBundler())->bundle($file, $referenceRoot));
     }
 
-    public function analyzeBundle(\Dmorenof\SdkGenerator\Parsing\DocumentBundle $bundle): array
+    public function analyzeBundle(\SDKGenerator\Generator\Parsing\DocumentBundle $bundle): array
     {
         $json = json_encode($bundle->document, JSON_THROW_ON_ERROR);
         $report = $this->analyze($json, sourceName: $bundle->source);
@@ -150,14 +150,14 @@ final class OpenApiAcceptanceAnalyzer
     {
         if ($format === 'json') {
             try {
-                return \Dmorenof\SdkGenerator\Parsing\SpecificationData::json($source);
+                return \SDKGenerator\Generator\Parsing\SpecificationData::json($source);
             } catch (JsonException $exception) {
                 throw new InvalidArgumentException('Invalid JSON in acceptance input.', 0, $exception);
             }
         }
         if ($format === 'yaml') {
             try {
-                return \Dmorenof\SdkGenerator\Parsing\SpecificationData::yaml($source);
+                return \SDKGenerator\Generator\Parsing\SpecificationData::yaml($source);
             } catch (ParseException $exception) {
                 throw new InvalidArgumentException('Invalid YAML in acceptance input.', 0, $exception);
             }

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 use InvalidArgumentException;
 use Symfony\Component\Yaml\Tag\TaggedValue;

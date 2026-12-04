@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
-use Dmorenof\SdkGenerator\Contract\ParameterSerialization;
+use SDKGenerator\Generator\Contract\ParameterSerialization;
 
 /** Primitive parameter-list formats shared by audit and emission, including Swagger delimited path/header lists. */
 final class QueryArraySupport

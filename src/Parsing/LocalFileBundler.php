@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
-use Dmorenof\SdkGenerator\Diagnostics\Diagnostic;
-use Dmorenof\SdkGenerator\Diagnostics\JsonPointer;
+use SDKGenerator\Generator\Diagnostics\Diagnostic;
+use SDKGenerator\Generator\Diagnostics\JsonPointer;
 use Symfony\Component\Yaml\Yaml;
 
 /** Explicit, confined file loading. Never uses a URI stream or makes a network request. */

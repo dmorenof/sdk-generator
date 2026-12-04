@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 /** Two operations sharing one URL must not collide with its reusable User DTO. */
@@ -105,7 +105,7 @@ final class OperationEnvelopeTest extends TestCase
             'src/Responses/Api/V1/User/Post.php',
             'src/Requests/Api/V1/User/Patch.php',
         ] as $path) {
-            self::assertStringContainsString('extends \\Dmorenof\\SdkRuntime\\DTO', $files[$path]);
+            self::assertStringContainsString('extends \\SDKGenerator\\Runtime\\DTO', $files[$path]);
         }
         self::assertStringContainsString(
             'public \\Example\\EnvelopeSDK\\DTOs\\Api\\V1\\User $user;',
@@ -150,16 +150,16 @@ final class OperationEnvelopeTest extends TestCase
         };
         spl_autoload_register($loader);
         try {
-            $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+            $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
                 public array $calls = [];
                 public function send(
                     string $method,
                     string $url,
                     array $headers,
                     ?string $body,
-                ): \Dmorenof\SdkRuntime\Transport\HttpResponse {
+                ): \SDKGenerator\Runtime\Transport\HttpResponse {
                     $this->calls[] = compact('method', 'url', 'headers', 'body');
-                    return new \Dmorenof\SdkRuntime\Transport\HttpResponse(
+                    return new \SDKGenerator\Runtime\Transport\HttpResponse(
                         200,
                         match ($method) {
                             'GET' => '{"result":true}',
@@ -170,7 +170,7 @@ final class OperationEnvelopeTest extends TestCase
                     );
                 }
             };
-            $client = \Example\EnvelopeSDK\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make(
+            $client = \Example\EnvelopeSDK\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make(
                 'https://envelope.test',
                 transport: $transport,
             ));

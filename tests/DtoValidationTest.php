@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Generation\PhpLiteral;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Generation\PhpLiteral;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;
@@ -152,7 +152,7 @@ final class DtoValidationTest extends TestCase
             'city' => 'Madrid',
             'serverLabel' => 'trusted',
             'privateLabel' => 'secret',
-        ]]) extends \Dmorenof\SdkRuntime\Request {
+        ]]) extends \SDKGenerator\Runtime\Request {
             public \Example\ConstraintSdk\DTOs\Profile $profile;
         };
         self::assertSame(
@@ -212,15 +212,15 @@ final class DtoValidationTest extends TestCase
 
     public function testAPathValueIsNotCheckedWhenSending(): void
     {
-        $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+        $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
             public int $calls = 0;
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
                 ++$this->calls;
                 throw new \LogicException('Unexpected HTTP');
             }
         };
-        $client = \Example\ConstraintSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
+        $client = \Example\ConstraintSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
         // A call only serializes: the identifier is sent as it is, and the transport (which refuses everything) is reached.
         try {
             $client->resource(\Example\ConstraintSdk\Resources\Users::class)->getById(0);
@@ -233,15 +233,15 @@ final class DtoValidationTest extends TestCase
 
     public function testInvalidBodyDTOCannotReachHTTP(): void
     {
-        $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+        $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
             public int $calls = 0;
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
                 ++$this->calls;
                 throw new \LogicException('Unexpected HTTP');
             }
         };
-        $client = \Example\ConstraintSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
+        $client = \Example\ConstraintSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
         $dto = new \Example\ConstraintSdk\DTOs\NewUser();
         try {
             $dto->name = 'Li';

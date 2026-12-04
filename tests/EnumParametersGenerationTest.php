@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -69,7 +69,7 @@ final class EnumParametersGenerationTest extends TestCase
             $history = [];
             $stack = HandlerStack::create(new MockHandler([new Response(204)]));
             $stack->push(Middleware::history($history));
-            $configuration = new \Dmorenof\SdkRuntime\Configuration();
+            $configuration = new \SDKGenerator\Runtime\Configuration();
             $configuration->baseUrl = 'https://api.example.test';
             $configuration->httpClient = new Client(['handler' => $stack]);
             $client = \Example\ParamEnums\Client::connect($configuration)->resource(\Example\ParamEnums\Resources\Items::class);

@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Acceptance\OpenApiAcceptanceAnalyzer;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkRuntime\Transport\HttpResponse;
-use Dmorenof\SdkRuntime\Transport\TransportInterface;
+use SDKGenerator\Generator\Acceptance\OpenApiAcceptanceAnalyzer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Runtime\Transport\HttpResponse;
+use SDKGenerator\Runtime\Transport\TransportInterface;
 use PHPUnit\Framework\TestCase;
 
 final class OperationServerGenerationTest extends TestCase
@@ -47,7 +47,7 @@ final class OperationServerGenerationTest extends TestCase
     public function testOperationThenPathThenRootServersAreUsedOnTheWire(): void
     {
         $transport = self::transport();
-        $client = \Example\OperationServers\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://configured.example.test/v9', transport: $transport));
+        $client = \Example\OperationServers\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://configured.example.test/v9', transport: $transport));
         $items = $client->resource(\Example\OperationServers\Resources\Items::class);
         $items->getById('a/b', new \Example\OperationServers\GetParams\Items\ById((object) ['q' => 'a b']));
         $items->postById('a/b');
@@ -97,7 +97,7 @@ final class OperationServerGenerationTest extends TestCase
             try {
                 (new SpecificationNormalizer())->fromJson(json_encode($source, JSON_THROW_ON_ERROR), strict: true);
                 self::fail("'$url' accepted");
-            } catch (\InvalidArgumentException | \Dmorenof\SdkGenerator\Diagnostics\CompatibilityException) {
+            } catch (\InvalidArgumentException | \SDKGenerator\Generator\Diagnostics\CompatibilityException) {
                 self::assertTrue(true);
             }
         }

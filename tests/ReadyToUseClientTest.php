@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -58,16 +58,16 @@ final class ReadyToUseClientTest extends TestCase
             self::assertDoesNotMatchRegularExpression('#^src/(Core|Transport|Support)/#', $path);
         }
         $meta = json_decode($files['composer.json'], true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame(\Dmorenof\SdkGenerator\Generation\PhpContractEmitter::RUNTIME_CONSTRAINT, $meta['require']['sdk-generator/sdk-runtime']);
+        self::assertSame(\SDKGenerator\Generator\Generation\PhpContractEmitter::RUNTIME_CONSTRAINT, $meta['require']['sdk-generator/sdk-runtime']);
         self::assertSame(['sdk-generator/sdk-runtime', 'php'], array_keys($meta['require']));
     }
 
     public function testDefaultFactoryConstructsGuzzleAutomaticallyWithoutNetwork(): void
     {
-        $client = $connection = \Example\ReadySdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1'));
-        self::assertInstanceOf(\Dmorenof\SdkRuntime\ApiClient::class, $connection);
+        $client = $connection = \Example\ReadySdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1'));
+        self::assertInstanceOf(\SDKGenerator\Runtime\ApiClient::class, $connection);
         $adapter = (new \ReflectionProperty($connection, 'transport'))->getValue($connection);
-        self::assertInstanceOf(\Dmorenof\SdkRuntime\Transport\Psr18Transport::class, $adapter);
+        self::assertInstanceOf(\SDKGenerator\Runtime\Transport\Psr18Transport::class, $adapter);
         self::assertInstanceOf(Client::class, (new \ReflectionProperty($adapter, 'client'))->getValue($adapter));
     }
 
@@ -85,7 +85,7 @@ final class ReadyToUseClientTest extends TestCase
             return $response;
         }));
         $stack->push(Middleware::history($history));
-        $client = \Example\ReadySdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make(
+        $client = \Example\ReadySdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make(
             'https://api.example.test/v1',
             new Client(['handler' => $stack]),
             ['Authorization' => 'Bearer demo'],
@@ -124,7 +124,7 @@ final class ReadyToUseClientTest extends TestCase
                 return ReadyToUseClientTest::response(201);
             }
         };
-        $client = \Example\ReadySdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', $http));
+        $client = \Example\ReadySdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', $http));
         $request = new \Example\ReadySdk\DTOs\NewUser();
         $request->name = 'Grace';
         $result = $client->resource(\Example\ReadySdk\Resources\Users::class)->post($request);
@@ -137,7 +137,7 @@ final class ReadyToUseClientTest extends TestCase
         $http = new Client(['handler' => HandlerStack::create(new MockHandler([
             new Response(404, [], '{"error":"missing"}'),
         ]))]);
-        $client = \Example\ReadySdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', $http));
+        $client = \Example\ReadySdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', $http));
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Unexpected HTTP status from GET /users/{id}: 404');
         $client->resource(\Example\ReadySdk\Resources\Users::class)->getById(88);
@@ -151,7 +151,7 @@ final class ReadyToUseClientTest extends TestCase
         $http = new Client(['handler' => $stack]);
 
         $events = new \ArrayObject();
-        $middleware = new class($events) implements \Dmorenof\SdkRuntime\Transport\HttpMiddlewareInterface {
+        $middleware = new class($events) implements \SDKGenerator\Runtime\Transport\HttpMiddlewareInterface {
             public function __construct(private \ArrayObject $events) {}
 
             public function beforeRequest(RequestInterface $request): RequestInterface
@@ -166,9 +166,9 @@ final class ReadyToUseClientTest extends TestCase
                 return $response->withHeader('X-Sdk-Core-Response', 'processed');
             }
         };
-        $client = $connection = \Example\ReadySdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', $http, middleware: [$middleware]));
+        $client = $connection = \Example\ReadySdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', $http, middleware: [$middleware]));
 
-        self::assertInstanceOf(\Dmorenof\SdkRuntime\ApiClient::class, $connection);
+        self::assertInstanceOf(\SDKGenerator\Runtime\ApiClient::class, $connection);
         self::assertSame('Ada', $client->resource(\Example\ReadySdk\Resources\Users::class)->getById(88)->name);
         self::assertSame(['before', 'after:yes'], $events->getArrayCopy());
         self::assertSame('yes', $history[0]['request']->getHeaderLine('X-Sdk-Core'));
@@ -186,7 +186,7 @@ final class ReadyToUseClientTest extends TestCase
             }
         };
         $exception = new \DomainException('SDK middleware stopped request');
-        $middleware = new class($exception) implements \Dmorenof\SdkRuntime\Transport\HttpMiddlewareInterface {
+        $middleware = new class($exception) implements \SDKGenerator\Runtime\Transport\HttpMiddlewareInterface {
             public function __construct(private \DomainException $reason) {}
             public function beforeRequest(RequestInterface $request): RequestInterface
             {
@@ -197,7 +197,7 @@ final class ReadyToUseClientTest extends TestCase
                 return $response;
             }
         };
-        $client = $connection = \Example\ReadySdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', $http, middleware: [$middleware]));
+        $client = $connection = \Example\ReadySdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', $http, middleware: [$middleware]));
         try {
             $client->resource(\Example\ReadySdk\Resources\Users::class)->getById(88);
             self::fail('Middleware failed to abort the request');

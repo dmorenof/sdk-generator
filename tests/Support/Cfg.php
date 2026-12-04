@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests\Support;
+namespace SDKGenerator\Generator\Tests\Support;
 
-use Dmorenof\SdkRuntime\Configuration;
-use Dmorenof\SdkRuntime\Security\SecurityCredentials;
-use Dmorenof\SdkRuntime\Transport\HttpMiddlewareInterface;
-use Dmorenof\SdkRuntime\Transport\RedirectPolicy;
-use Dmorenof\SdkRuntime\Transport\RetryPolicy;
-use Dmorenof\SdkRuntime\Transport\TransportInterface;
+use SDKGenerator\Runtime\Configuration;
+use SDKGenerator\Runtime\Security\SecurityCredentials;
+use SDKGenerator\Runtime\Transport\HttpMiddlewareInterface;
+use SDKGenerator\Runtime\Transport\RedirectPolicy;
+use SDKGenerator\Runtime\Transport\RetryPolicy;
+use SDKGenerator\Runtime\Transport\TransportInterface;
 use Psr\Http\Client\ClientInterface;
 
 /** Test helper: a Configuration from flat arguments, so each test names only what it varies. */

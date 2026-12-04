@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
-use Dmorenof\SdkGenerator\Contract\ModelDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
-use Dmorenof\SdkGenerator\Diagnostics\JsonPointer;
+use SDKGenerator\Generator\Contract\ModelDefinition;
+use SDKGenerator\Generator\Contract\SchemaDefinition;
+use SDKGenerator\Generator\Contract\SchemaKind;
+use SDKGenerator\Generator\Diagnostics\JsonPointer;
 
 /** Shared alias lookup; recursive object models stop at their object schema. */
 final class SchemaReferences {

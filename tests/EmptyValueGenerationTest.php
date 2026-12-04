@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkGenerator\Diagnostics\DocumentInspector;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Diagnostics\DocumentInspector;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -113,7 +113,7 @@ final class EmptyValueGenerationTest extends TestCase
             $get = new $getType((object) $values);
             $facade = $namespace.'\\Items';
             $facade::get($get);
-            $client = $clientType::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make($configuration->baseUrl, httpClient: $http));
+            $client = $clientType::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make($configuration->baseUrl, httpClient: $http));
             $resource = $client->resource($namespace.'\\Resources\\Items');
             $get->q = null;
             $get->labels = [];

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 /**
  * A `oneOf` or `anyOf` of string enums is one string enum with every value: `RegionCode = LandRegionCode | MarineRegionCode`

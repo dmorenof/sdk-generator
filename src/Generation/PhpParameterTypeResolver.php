@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Generation;
+namespace SDKGenerator\Generator\Generation;
 
-use Dmorenof\SdkGenerator\Contract\SchemaDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
+use SDKGenerator\Generator\Contract\SchemaDefinition;
+use SDKGenerator\Generator\Contract\SchemaKind;
 use InvalidArgumentException;
 
 /** Resolve primitive HTTP parameters, including a nullable primitive anyOf. */
@@ -19,7 +19,7 @@ final class PhpParameterTypeResolver
     /** @return array{type:string,nullable:bool,enumValues:list<string|int|float|bool>,phpDoc?:string,validation?:array<string,mixed>} */
     public static function resolve(SchemaDefinition $schema, string $where, bool $allowArrays = false, array $models = []): array
     {
-        $schema = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($schema, $models);
+        $schema = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($schema, $models);
         if ($schema->kind === SchemaKind::AnyOf && array_key_exists('schema', $schema->validation)) {
             $types = []; $nullable = false;
             foreach ($schema->branches as $branch) {

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 /** Several decodable representations of one success status (JSON, text, binary), chosen at runtime by Content-Type. */
 final class AlternativesSupport {

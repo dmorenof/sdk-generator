@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 /** JSON Schema patterns are ECMA-262 regular expressions; the SDK runs them with PCRE. */
 final class EcmaPattern

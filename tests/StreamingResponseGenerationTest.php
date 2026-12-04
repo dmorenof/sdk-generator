@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkGenerator\Parsing\StreamingSupport;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Parsing\StreamingSupport;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
@@ -59,7 +59,7 @@ final class StreamingResponseGenerationTest extends TestCase
             }
         };
         $client = $namespace . '\\Client';
-        return [$client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', $http))->resource($namespace . '\\Resources\\Users'), $sent];
+        return [$client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', $http))->resource($namespace . '\\Resources\\Users'), $sent];
     }
 
     /** @return iterable<string, array{string, string, string}> */

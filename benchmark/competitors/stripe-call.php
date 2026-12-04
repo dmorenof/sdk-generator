@@ -12,7 +12,7 @@ $memBefore = memory_get_usage();
 $t0 = hrtime(true);
 if ($tool === 'ours') {
     $c = new StripeSDK\Configuration(); $c->baseUrl = 'https://api.stripe.test'; $c->httpClient = $http;
-    $c->securityCredentials = new Dmorenof\SdkRuntime\Security\SecurityCredentials(['bearerAuth' => 'sk_test_x']);
+    $c->securityCredentials = new SDKGenerator\Runtime\Security\SecurityCredentials(['bearerAuth' => 'sk_test_x']);
     $api = StripeSDK\Client::connect($c)->resource(StripeSDK\Resources\V1\Customers::class);
     $call = static fn () => $api->getByCustomer('cus_1');
 } else {

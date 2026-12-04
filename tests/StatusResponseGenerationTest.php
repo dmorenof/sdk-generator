@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkRuntime\ApiException;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Runtime\ApiException;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
@@ -39,7 +39,7 @@ final class StatusResponseGenerationTest extends TestCase
             public function __construct(private int $status, private string $body) {}
             public function sendRequest(RequestInterface $request): ResponseInterface { return new Response($this->status, [], $this->body); }
         };
-        return \Example\StatusSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', httpClient: $http))->resource(\Example\StatusSdk\Resources\Users::class);
+        return \Example\StatusSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', httpClient: $http))->resource(\Example\StatusSdk\Resources\Users::class);
     }
     public function testVersionsJsonYamlNativeSignaturesAndDistinctInlineStatusNames(): void
     {
@@ -141,7 +141,7 @@ final class StatusResponseGenerationTest extends TestCase
         $get = \Example\StatusSdk\Users::get(new \Example\StatusSdk\GetParams\Users((object) ['body' => 'query body', 'X-Trace' => 'trace']));
         self::assertSame(\Example\StatusSdk\DTOs\CreatedUser::class, $get::class);
         $params = new \Example\StatusSdk\PostParams\Users((object) ['queryBody' => 'query body', 'X-Trace' => 'trace', 'body' => (object) ['name' => 'export']]);
-        $resource = \Example\StatusSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make($config->baseUrl, httpClient: $http))->resource(\Example\StatusSdk\Resources\Users::class);
+        $resource = \Example\StatusSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make($config->baseUrl, httpClient: $http))->resource(\Example\StatusSdk\Resources\Users::class);
         self::assertSame(\Example\StatusSdk\DTOs\CreatedUser::class, $resource->post($params)::class);
         self::assertSame('body=query%20body', $http->calls[0]->getUri()->getQuery());
         self::assertSame('body=query%20body', $http->calls[1]->getUri()->getQuery());

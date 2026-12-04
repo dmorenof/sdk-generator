@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
-use Dmorenof\SdkGenerator\Diagnostics\Diagnostic;
+use SDKGenerator\Generator\Diagnostics\Diagnostic;
 
 final readonly class DocumentBundle
 {

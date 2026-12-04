@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Generation;
+namespace SDKGenerator\Generator\Generation;
 
-use Dmorenof\SdkGenerator\Contract\ModelDefinition;
+use SDKGenerator\Generator\Contract\ModelDefinition;
 use InvalidArgumentException;
 
 /**
@@ -61,16 +61,16 @@ final class PhpModelNameResolver
         $paths = [];
         $types = [];
         $occupied = [];
-        $prefixes = self::inferFlattenedPrefixes(array_values(array_filter($models, static fn (ModelDefinition $model): bool => $model->schema->kind !== \Dmorenof\SdkGenerator\Contract\SchemaKind::Reference)));
+        $prefixes = self::inferFlattenedPrefixes(array_values(array_filter($models, static fn (ModelDefinition $model): bool => $model->schema->kind !== \SDKGenerator\Generator\Contract\SchemaKind::Reference)));
         foreach ($models as $model) {
-            if ($model->schema->kind === \Dmorenof\SdkGenerator\Contract\SchemaKind::Reference) { continue; }
+            if ($model->schema->kind === \SDKGenerator\Generator\Contract\SchemaKind::Reference) { continue; }
             $name = $model->name;
             // The single DTOs tree preserves the full source hierarchy.
             // Directional behavior still comes from the runtime base class.
             $category = $model->schema->enumValues !== [] ? 'Enums' : 'DTOs';
             $wrapped = in_array($model->schema->kind, [
-                \Dmorenof\SdkGenerator\Contract\SchemaKind::AnyOf,
-                \Dmorenof\SdkGenerator\Contract\SchemaKind::OneOf,
+                \SDKGenerator\Generator\Contract\SchemaKind::AnyOf,
+                \SDKGenerator\Generator\Contract\SchemaKind::OneOf,
             ], true);
             $sourceSegments = array_map(
                 static fn (string $segment): string => PhpNameTransliterator::pascal($segment, 'schema segment'),
@@ -89,8 +89,8 @@ final class PhpModelNameResolver
             }
             $resolvedName = implode('.', $sourceSegments);
             $generatedName = match ($model->schema->kind) {
-                \Dmorenof\SdkGenerator\Contract\SchemaKind::AnyOf => self::prefixLastSegment($resolvedName, 'AnyOf'),
-                \Dmorenof\SdkGenerator\Contract\SchemaKind::OneOf => self::prefixLastSegment($resolvedName, 'OneOf'),
+                \SDKGenerator\Generator\Contract\SchemaKind::AnyOf => self::prefixLastSegment($resolvedName, 'AnyOf'),
+                \SDKGenerator\Generator\Contract\SchemaKind::OneOf => self::prefixLastSegment($resolvedName, 'OneOf'),
                 default => $resolvedName,
             };
             [$path, $type] = $this->resolve($generatedName, $category);
@@ -127,8 +127,8 @@ final class PhpModelNameResolver
             $this->segments[$name] = explode('.', $generatedName);
         }
         foreach ($models as $model) {
-            if ($model->schema->kind !== \Dmorenof\SdkGenerator\Contract\SchemaKind::Reference) { continue; }
-            $target = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($model->schema, $models);
+            if ($model->schema->kind !== \SDKGenerator\Generator\Contract\SchemaKind::Reference) { continue; }
+            $target = \SDKGenerator\Generator\Parsing\SchemaReferences::name($model->schema, $models);
             if ($target === null || !isset($types[$target])) { throw new InvalidArgumentException('Missing schema alias target.'); }
             $paths[$model->name] = $paths[$target];
             $types[$model->name] = $types[$target];

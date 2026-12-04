@@ -34,7 +34,7 @@ jobs:
         run: |
           php -r '
             require "vendor/autoload.php";
-            $contract=(new \Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer())
+            $contract=(new \SDKGenerator\Generator\Parsing\SpecificationNormalizer())
                 ->fromJson(file_get_contents("tests/fixtures/casafari-openapi31.json"));
             if (count($contract->operations)!==46) { throw new \RuntimeException("Not all Casafari operations loaded"); }
             echo "CASAFARI_OPERATIONS=46\n";

@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 final class GeneratedSdkUsabilityTest extends TestCase
@@ -49,19 +49,19 @@ final class GeneratedSdkUsabilityTest extends TestCase
 
     public function testInstanceClientsKeepAccountsAndCredentialsIsolated(): void
     {
-        $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+        $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
             public array $calls = [];
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
                 $this->calls[] = [$url, $headers['Authorization']];
-                return new \Dmorenof\SdkRuntime\Transport\HttpResponse(200, '[]');
+                return new \SDKGenerator\Runtime\Transport\HttpResponse(200, '[]');
             }
         };
-        $a = new \UsableSdk\Resources\Api\V1\ListingAlerts\Feeds(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make(
-            'https://account-a.test', securityCredentials: new \Dmorenof\SdkRuntime\Security\SecurityCredentials(['HTTPBearer' => 'a']), transport: $transport,
+        $a = new \UsableSdk\Resources\Api\V1\ListingAlerts\Feeds(\SDKGenerator\Generator\Tests\Support\Cfg::make(
+            'https://account-a.test', securityCredentials: new \SDKGenerator\Runtime\Security\SecurityCredentials(['HTTPBearer' => 'a']), transport: $transport,
         ));
-        $b = \UsableSdk\Resources\Api\V1\ListingAlerts\Feeds::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make(
-            'https://account-b.test', securityCredentials: new \Dmorenof\SdkRuntime\Security\SecurityCredentials(['HTTPBearer' => 'b']), transport: $transport,
+        $b = \UsableSdk\Resources\Api\V1\ListingAlerts\Feeds::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make(
+            'https://account-b.test', securityCredentials: new \SDKGenerator\Runtime\Security\SecurityCredentials(['HTTPBearer' => 'b']), transport: $transport,
         ));
         $a->get();
         $b->get();
@@ -72,8 +72,8 @@ final class GeneratedSdkUsabilityTest extends TestCase
             ['https://account-a.test/api/v1/listing-alerts/feeds', 'Bearer a'],
         ], $transport->calls);
         self::assertFalse((new \ReflectionMethod($a, 'get'))->isStatic());
-        self::assertSame(\Dmorenof\SdkRuntime\ApiClient::class, (new \ReflectionMethod($a, 'executeOperation'))->getDeclaringClass()->getName());
-        self::assertSame(\Dmorenof\SdkRuntime\ApiClient::class, (new \ReflectionClass($a))->getConstructor()->getDeclaringClass()->getName());
+        self::assertSame(\SDKGenerator\Runtime\ApiClient::class, (new \ReflectionMethod($a, 'executeOperation'))->getDeclaringClass()->getName());
+        self::assertSame(\SDKGenerator\Runtime\ApiClient::class, (new \ReflectionClass($a))->getConstructor()->getDeclaringClass()->getName());
         self::assertArrayHasKey('src/CasafariAPISDK.php', self::$files);
         self::assertArrayNotHasKey('src/CasafariSDK.php', self::$files);
     }
@@ -94,12 +94,12 @@ final class GeneratedSdkUsabilityTest extends TestCase
     public function testGeneralUnionCollectionUsesTheSameConversionAsRootResponses(): void
     {
         $batch = new \UsableSdk\DTOs\UnionBatch((object) ['values' => [4, 'four']]);
-        self::assertInstanceOf(\Dmorenof\SdkRuntime\AnyOf::class, $batch->values[0]);
+        self::assertInstanceOf(\SDKGenerator\Runtime\AnyOf::class, $batch->values[0]);
         self::assertSame([4], $batch->values[0]->matchedVariants());
         self::assertSame(['four'], $batch->values[1]->matchedVariants());
         self::assertSame(['values' => [4, 'four']], json_decode((string) $batch, true, 512, JSON_THROW_ON_ERROR));
         $type = $batch->values::class;
-        $response = \Dmorenof\SdkRuntime\JsonHydrator::decode('[4,"four"]', $type);
+        $response = \SDKGenerator\Runtime\JsonHydrator::decode('[4,"four"]', $type);
         self::assertSame([4], $response[0]->matchedVariants());
     }
 
@@ -142,16 +142,16 @@ final class GeneratedSdkUsabilityTest extends TestCase
 
     public function testSharedBodyModelsExcludeReadOnlyFieldsWhenSent(): void
     {
-        $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+        $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
             public ?string $body = null;
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
                 $this->body = $body;
-                return new \Dmorenof\SdkRuntime\Transport\HttpResponse(201, '{"name":"Feed","filter":{"operation":"sale"},"id":9,"user":"owner"}');
+                return new \SDKGenerator\Runtime\Transport\HttpResponse(201, '{"name":"Feed","filter":{"operation":"sale"},"id":9,"user":"owner"}');
             }
         };
-        $client = new \UsableSdk\Resources\Api\V1\ListingAlerts\Feeds(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.test',
-            securityCredentials: new \Dmorenof\SdkRuntime\Security\SecurityCredentials(['HTTPBearer' => 'token']), transport: $transport,
+        $client = new \UsableSdk\Resources\Api\V1\ListingAlerts\Feeds(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.test',
+            securityCredentials: new \SDKGenerator\Runtime\Security\SecurityCredentials(['HTTPBearer' => 'token']), transport: $transport,
         ));
         $body = new \UsableSdk\DTOs\Api\AlertsFeedV1((object) ['name' => 'Feed', 'filter' => (object) ['operation' => 'sale'], 'id' => 9, 'user' => 'owner']);
         $client->post($body);
@@ -160,7 +160,7 @@ final class GeneratedSdkUsabilityTest extends TestCase
 
     public function testSerializationValidatesEachNodeOnceAndStillRejectsMutations(): void
     {
-        $leaf = new class extends \Dmorenof\SdkRuntime\DTO {
+        $leaf = new class extends \SDKGenerator\Runtime\DTO {
             public static int $visits = 0;
             public const array REQUIRED_FIELDS = ['name'];
             protected const array VALIDATION = ['name' => ['minLength' => 2]];
@@ -169,7 +169,7 @@ final class GeneratedSdkUsabilityTest extends TestCase
         };
         $node = $leaf;
         for ($i = 0; $i < 8; $i++) {
-            $parent = new class extends \Dmorenof\SdkRuntime\DTO { public \Dmorenof\SdkRuntime\DTO $child; };
+            $parent = new class extends \SDKGenerator\Runtime\DTO { public \SDKGenerator\Runtime\DTO $child; };
             $parent->child = $node;
             $node = $parent;
         }
@@ -182,11 +182,11 @@ final class GeneratedSdkUsabilityTest extends TestCase
 
     public function testDtoInsideMixedArrayCannotBypassValidationWhenSerializing(): void
     {
-        $value = new class extends \Dmorenof\SdkRuntime\DTO {
+        $value = new class extends \SDKGenerator\Runtime\DTO {
             public const array REQUIRED_FIELDS = ['name'];
             public string $name;
         };
-        $parent = new class extends \Dmorenof\SdkRuntime\DTO { public mixed $extra; };
+        $parent = new class extends \SDKGenerator\Runtime\DTO { public mixed $extra; };
         $parent->extra = ['nested' => [$value]];
         $this->expectException(\UnexpectedValueException::class);
         $parent->validate();

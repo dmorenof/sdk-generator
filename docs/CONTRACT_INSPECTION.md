@@ -96,7 +96,7 @@ path prefix before adding the operation path and encoded parameters.
 Environment substitutions are per connection and are copied to shared resources:
 
 ```php
-$config = new \Dmorenof\SdkRuntime\Configuration();
+$config = new \SDKGenerator\Runtime\Configuration();
 $config->baseUrl = 'https://root.staging.test';
 $config->serverOverrides = ['https://platform.casafari.com' => 'https://platform.staging.test'];
 $client = Client::connect($config);

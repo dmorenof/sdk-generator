@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 require $_composer_autoload_path ?? __DIR__ . '/../vendor/autoload.php';
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Generation\PhpApiNameResolver;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Generation\PhpApiNameResolver;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 
 $arguments = [];
 $inspect = false;
@@ -66,10 +66,10 @@ try {
     $bundle = null;
     if ($resolveLocal) {
         try {
-            $bundle = (new \Dmorenof\SdkGenerator\Parsing\LocalFileBundler())->bundle($input, $referenceRoot);
-        } catch (\Dmorenof\SdkGenerator\Parsing\FileReferenceException $exception) {
+            $bundle = (new \SDKGenerator\Generator\Parsing\LocalFileBundler())->bundle($input, $referenceRoot);
+        } catch (\SDKGenerator\Generator\Parsing\FileReferenceException $exception) {
             if ($inspect) {
-                echo json_encode((new \Dmorenof\SdkGenerator\Diagnostics\DocumentInspector())->inspectFile($input, $referenceRoot), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+                echo json_encode((new \SDKGenerator\Generator\Diagnostics\DocumentInspector())->inspectFile($input, $referenceRoot), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
                 exit(1);
             }
             throw $exception;
@@ -98,7 +98,7 @@ try {
                 throw new RuntimeException("Not a Postman environment: $postmanEnvironment");
             }
         }
-        $converted = \Dmorenof\SdkGenerator\Parsing\ForeignSpecification::convert($source, $input, $environment);
+        $converted = \SDKGenerator\Generator\Parsing\ForeignSpecification::convert($source, $input, $environment);
         if ($converted !== null) {
             $source = json_encode($converted['document'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
             $format = 'json';
@@ -109,10 +109,10 @@ try {
             throw new RuntimeException('--postman-environment applies only to a Postman collection or an HTTP Archive.');
         }
     }
-    $inspector = new \Dmorenof\SdkGenerator\Diagnostics\DocumentInspector();
+    $inspector = new \SDKGenerator\Generator\Diagnostics\DocumentInspector();
     $report = $bundle === null ? $inspector->inspect($source, $format, $input) : $inspector->inspectBundle($bundle);
     foreach ($conversionNotes as $note) {
-        $report['diagnostics'][] = new \Dmorenof\SdkGenerator\Diagnostics\Diagnostic($conversionCode, 'warning', '', $note, $input);
+        $report['diagnostics'][] = new \SDKGenerator\Generator\Diagnostics\Diagnostic($conversionCode, 'warning', '', $note, $input);
     }
     if ($inspect) {
         echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";

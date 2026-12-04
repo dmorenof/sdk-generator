@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Diagnostics;
+namespace SDKGenerator\Generator\Diagnostics;
 
 final class CompatibilityException extends \InvalidArgumentException
 {

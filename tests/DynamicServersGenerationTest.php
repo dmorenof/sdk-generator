@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\ServerSupport;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\ServerSupport;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
@@ -71,7 +71,7 @@ final class DynamicServersGenerationTest extends TestCase
             }
         };
         $client = $namespace . '\\Client';
-        return [$client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', $http, server: $server, serverVariables: $variables))->resource($namespace . '\\Resources\\Users'), $urls, $client];
+        return [$client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', $http, server: $server, serverVariables: $variables))->resource($namespace . '\\Resources\\Users'), $urls, $client];
     }
 
     public function testRootServersBecomeAClientServerUrlHelper(): void

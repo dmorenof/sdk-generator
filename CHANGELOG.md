@@ -4,6 +4,12 @@ This project follows semantic versioning for tagged releases. The v0.1.0 release
 
 ## [Unreleased]
 
+## [2.0.0] — 2026-12-04
+
+- **Breaking: new namespaces.** The generator's own classes moved from `Dmorenof\SdkGenerator` to `SDKGenerator\Generator` (for example `SDKGenerator\Generator\Generation\PhpExecutableEmitter` and `SDKGenerator\Generator\Parsing\SpecificationNormalizer`), and the code it generates extends the runtime under its new namespace `SDKGenerator\Runtime` (runtime 2.0.0, which was `Dmorenof\SdkRuntime`). Generated SDKs require `sdk-generator/sdk-runtime` `^2.0.0`. Nothing else changes in the generated code: regenerating an SDK made with 1.19.0 gives the same files with the new namespace (checked on the 23 SDKs of the organization whose contract is at hand). There is no alias for the old namespaces. To migrate: regenerate your SDKs (or replace `Dmorenof\SdkRuntime\` with `SDKGenerator\Runtime\` in them), and replace `Dmorenof\SdkGenerator\` with `SDKGenerator\Generator\` in any script that calls the generator's classes; the command line (`bin/generate-sdk.php`) is unchanged. Released as a major version so that `^1.x` constraints never receive the rename.
+
+Also in this release, merged after 1.19.0 and unchanged by the rename:
+
 - **Benchmarks in one place and re-measured (2026-12-04) with 1.19.0 and runtime 1.16.0.** `benchmark/README.md` lists every benchmark, where its numbers are published, how to repeat it and its last results. The comparison with Fern and OpenAPI Generator is reproducible from scratch (`benchmark/competitors/setup.sh`, `run-pokeapi.sh`, `run-stripe.sh`, `validate.php`), with its raw results in `benchmark/competitors/results/`; the generation baseline moved to `benchmark/generation/` and the first exploratory comparison to `benchmark/history/`. README, `docs/CAPABILITIES.md` and `docs/COMPARISON.md` carry the new figures. The *Compare with OpenAPI Generator* workflow no longer fails when Maven Central answers 429: the jar is kept in the Actions cache and `benchmark/oag-jar.sh` retries, tries the second Maven host and falls back to the official Docker image.
 
 Found by generating SDKs from published RAML (eLife, commercetools), Postman (Mollie, Rick and Morty) and captured HAR (TheMealDB, Dog CEO) descriptions; each shape is tested in `RealApiInputsTest`.

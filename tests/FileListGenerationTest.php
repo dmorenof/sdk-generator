@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Diagnostics\DocumentInspector;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkRuntime\Transport\HttpResponse;
-use Dmorenof\SdkRuntime\Transport\TransportInterface;
+use SDKGenerator\Generator\Diagnostics\DocumentInspector;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Runtime\Transport\HttpResponse;
+use SDKGenerator\Runtime\Transport\TransportInterface;
 use GuzzleHttp\Psr7\UploadedFile;
 use GuzzleHttp\Psr7\Utils;
 use PHPUnit\Framework\TestCase;
@@ -104,7 +104,7 @@ final class FileListGenerationTest extends TestCase
     public function testOptionalAbsentNullEmptyListsAndEmptyFiles(): void
     {
         $transport = new FileListGenerationTransport();
-        $client = \Example\FileLists\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
+        $client = \Example\FileLists\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
         $optional = $client->resource(\Example\FileLists\Resources\Optional::class);
         $optional->post();
         foreach ([null, [], ['']] as $value) {
@@ -123,7 +123,7 @@ final class FileListGenerationTest extends TestCase
     public function testRequiredItemsAndBoundsAreCheckedWhenTheModelIsBuilt(): void
     {
         $transport = new FileListGenerationTransport();
-        $items = \Example\FileLists\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport))->resource(\Example\FileLists\Resources\Items::class);
+        $items = \Example\FileLists\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport))->resource(\Example\FileLists\Resources\Items::class);
         foreach ([[], [null], [1], ['key' => 'bytes'], [[1]], ['a', 'b', 'c']] as $value) {
             try {
                 $items->post(new \Example\FileLists\PostParams\Items((object) ['body' => (object) ['name' => 'Ada', 'attachments' => $value]]));

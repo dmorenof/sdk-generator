@@ -68,9 +68,9 @@ jobs:
           test "$(grep -c 'public static function ' casafari-sdk/API-ROUTE-METHODS.txt)" -eq 46
           php -r '
             require "vendor/autoload.php";
-            $contract = (new \Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer())
+            $contract = (new \SDKGenerator\Generator\Parsing\SpecificationNormalizer())
                 ->fromJson(file_get_contents("tests/fixtures/casafari-openapi31.json"));
-            $routes = \Dmorenof\SdkGenerator\Generation\PhpRouteNameResolver::resolve($contract);
+            $routes = \SDKGenerator\Generator\Generation\PhpRouteNameResolver::resolve($contract);
             $lines = ["# Casafari route facades (46 operations)", ""];
             foreach ($routes["nodes"] as $node) {
                 $class = implode("\\", $node["segments"]);
@@ -102,7 +102,7 @@ jobs:
           use Casafari\GeneratedSdk\CasafariAPISDK;
           use Casafari\GeneratedSdk\Client;
           use Casafari\GeneratedSdk\Configuration;
-          use Dmorenof\SdkRuntime\Security\SecurityCredentials;
+          use SDKGenerator\Runtime\Security\SecurityCredentials;
 
           $configuration = new Configuration();
           $configuration->baseUrl = 'https://api.casafari.com';
