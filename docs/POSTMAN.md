@@ -54,6 +54,8 @@ A variable the environment leaves empty keeps the collection's value. Only the s
 
 When an API wraps its answers (`{"data": {...}, "meta": {...}}`), the payload is named after the resource and the envelope after it: `GET /books/{id}` gives `Book` and `BookEnvelope`, a list `BookListEnvelope`. The envelope of a book and the one of a loan are two classes. The payload is the property called `data`, `result`, `results`, `items`, `payload`, `response`, `record`, `records`, `content`, `body`, `value`, `values`, `entries` or `rows` that holds an object or a list of objects.
 
+A HAL list (`{"count": 2, "_embedded": {"payments": [...]}, "_links": {...}}`, as Mollie answers) is named after the list it embeds: `PaymentList`, `RefundList`. Lists of different resources are different classes, even though their top-level properties are the same.
+
 ## Limits
 
 - Postman Collection v1 and the draft formats before v2.0 are refused: export the collection as v2.1.

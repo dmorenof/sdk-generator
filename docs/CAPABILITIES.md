@@ -37,7 +37,7 @@ $created = Users::post($new);  // the OAuth2 token is fetched and renewed for yo
 | **Output** | A Composer package: typed models with PHP 8.4 property hooks, backed enums, typed collections and maps, one method per operation, typed errors. |
 | **Engine** | One shared runtime: transport (Guzzle or any PSR-18 client), authentication including OAuth2 that renews itself, retries, redirects, streaming, servers. A fix reaches every SDK with `composer update`. |
 | **Cost** | Generated code 6× to 7× smaller than OpenAPI Generator's, a call up to 2× faster and with up to 4× less memory on real contracts. |
-| **Proven** | 25 SDKs published from real APIs (from OpenAPI, Swagger, RAML, Postman and HAR), about 3,900 operations, from 4 to 1,004 operations each, all clean at PHPStan's maximum level. |
+| **Proven** | 26 SDKs published from real APIs (from OpenAPI, Swagger, RAML, Postman and HAR), about 4,000 operations, from 4 to 1,004 operations each, all clean at PHPStan's maximum level. |
 
 ## 1. Read any description of an API
 
@@ -166,6 +166,7 @@ Each of these is generated from the API's contract as published (or, where none 
 | [gocardless-sdk](https://github.com/sdk-generator/gocardless-sdk) | 138 | Published OpenAPI 3.0 |
 | [sendbird-sdk](https://github.com/sdk-generator/sendbird-sdk) | 92 | Published OpenAPI, with its defects repaired |
 | [deepl-sdk](https://github.com/sdk-generator/deepl-sdk) | 66 | Published OpenAPI |
+| [mollie-sdk](https://github.com/sdk-generator/mollie-sdk) | 61 | Mollie's own Postman collection (GPL-3.0, not copied), HAL lists typed one by one |
 | [elife-sdk](https://github.com/sdk-generator/elife-sdk) | 48 | Published RAML 1.0 with draft-04 JSON schemas, one correction; 123 of 125 real calls matched |
 | [casafari-sdk](https://github.com/sdk-generator/casafari-sdk) | 46 | Published OpenAPI 3.1 |
 | [neutrinoapi-sdk](https://github.com/sdk-generator/neutrinoapi-sdk) | 27 | Published OpenAPI |
