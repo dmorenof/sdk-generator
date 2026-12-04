@@ -28,6 +28,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Keep the OpenAPI Generator jar between runs (Maven Central rate-limits runners)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/openapi-generator-cli-7.26.0.jar
+          key: openapi-generator-cli-7.26.0
       - name: Install PHP generator
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Record execution environment
@@ -39,7 +44,7 @@ jobs:
           /usr/bin/time --version | head -1
           nproc
       - name: Measure identical contracts with both generators
-        run: bash benchmark/run.sh
+        run: bash benchmark/generation/run.sh
       - name: Print measurement diagnostics on failure
         if: failure()
         run: |

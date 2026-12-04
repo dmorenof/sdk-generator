@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
+// What reaches the API when a model breaks a rule of users.yaml. Usage: php validate.php <ours|oag|fern> <case> <dir>
+// <dir> is $WORK/val as left by setup.sh; cases: ok age_type age_max age_str name_len email_pattern role_enum tags_max name_missing
 [, $tool, $case] = $argv;
-require "/tmp/val/" . ['ours' => 'ours', 'oag' => 'oag', 'fern' => 'sdks/php'][$tool] . '/vendor/autoload.php';
+require rtrim($argv[3] ?? getenv('VAL_DIR') ?: throw new RuntimeException('Pass the folder of the three SDKs.'), '/') . '/' . ['ours' => 'ours', 'oag' => 'oag', 'fern' => 'sdks/php'][$tool] . '/vendor/autoload.php';
 $sent = 0;
 $handler = static function ($request) use (&$sent) { $sent++;
     return GuzzleHttp\Promise\Create::promiseFor(new GuzzleHttp\Psr7\Response(201, ['Content-Type' => 'application/json'], '{"id":1,"name":"Ada","role":"admin"}')); };

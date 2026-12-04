@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
-// One fresh process: build the client, GET /v1/customers/{id} twice against the same canned answer. ours|oag
+// One fresh process: build the Stripe client, GET /v1/customers/{id} twice against the same canned answer; one JSON line.
+// Usage: php stripe-call.php <ours|oag> <vendor/autoload.php of that SDK>   (run-stripe.sh builds the loop)
 $started = hrtime(true);
-$tool = $argv[1];
-require $tool === 'ours' ? (getenv('OURS') ?: 'stripe-sdk/vendor/autoload.php') : (getenv('OAG') ?: 'oag-stripe/vendor/autoload.php');
+$tool = $argv[1] ?? throw new RuntimeException('Pass ours or oag.');
+require $argv[2] ?? throw new RuntimeException('Pass the autoloader of the SDK.');
 $body = '{"id":"cus_1","object":"customer","created":1700000000,"livemode":false,"email":"ada@example.test","name":"Ada","metadata":{"a":"b"},"balance":0}';
 $handler = static fn ($request, $options) => GuzzleHttp\Promise\Create::promiseFor(new GuzzleHttp\Psr7\Response(200, ['Content-Type' => 'application/json'], $body));
 $http = new GuzzleHttp\Client(['handler' => GuzzleHttp\HandlerStack::create($handler)]);

@@ -1,16 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 trap 'echo "Benchmark failed at line $LINENO (exit $?)" >&2' ERR
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 VERSION=7.26.0
-JAR="${RUNNER_TEMP:-/tmp}/openapi-generator-cli-$VERSION.jar"
 OUT=benchmark-output
 mkdir -p "$OUT/logs" "$OUT/comparison"
-if [[ ! -f "$JAR" ]]; then
-  curl -fLsS --retry 3 --retry-delay 2 \
-    "https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/$VERSION/openapi-generator-cli-$VERSION.jar" -o "$JAR"
-fi
-[[ "$(java -jar "$JAR" version 2>/dev/null | tail -1)" == "$VERSION" ]] || { echo "Unexpected generator version" >&2; exit 1; }
+JAR=$(bash benchmark/oag-jar.sh "$VERSION")
 echo 'api,implementation,trial,wall_seconds,user_seconds,sys_seconds,peak_rss_kib,php_files,php_source_bytes,php_source_lines,package_total_bytes,composer_require_count' > "$OUT/raw.csv"
 measure() {
   local api="$1" impl="$2" trial="$3"
@@ -39,7 +34,7 @@ measure() {
     mkdir -p "$OUT/comparison/$api"
     cp -a "$dest" "$OUT/comparison/$api/$impl"
   fi
-  python3 benchmark/collect.py "$api" "$impl" "$trial" "$dest" "$tim" >> "$OUT/raw.csv"
+  python3 benchmark/generation/collect.py "$api" "$impl" "$trial" "$dest" "$tim" >> "$OUT/raw.csv"
 }
 for trial in 1 2 3; do
   for api in accounts catalog; do
@@ -52,5 +47,5 @@ for trial in 1 2 3; do
     fi
   done
 done
-python3 benchmark/report.py "$OUT/raw.csv" "$OUT/REPORT.md"
+python3 benchmark/generation/report.py "$OUT/raw.csv" "$OUT/REPORT.md"
 cat "$OUT/REPORT.md"
