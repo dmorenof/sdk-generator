@@ -34,7 +34,7 @@ La caché de reflexión guarda tipos por clase y campo, nunca instancias de DTO.
 
 ## Reutilización y revisión
 
-Antes de añadir código se contrasta con PHP, Guzzle y PSR. El runtime mantiene una implementación común; los SDKs declaran sus datos y tipos. Se conserva la adaptación de contrato que las librerías no ofrecen, comprobándola con requests exactos. Evidencia y límites: [revisión de arquitectura](ARCHITECTURE_REVIEW.md).
+Antes de añadir código se contrasta con PHP, Guzzle y PSR. El runtime mantiene una implementación común; los SDKs declaran sus datos y tipos. Se conserva la adaptación de contrato que las librerías no ofrecen, comprobándola con requests exactos.
 
 Multipart reutiliza `GuzzleHttp\Psr7\MultipartStream` para MIME y boundaries. Los campos binary admiten strings PHP o la interfaz PSR UploadedFileInterface para nombres, MIME y streams de entrada seekables; no se añade una jerarquía propia de archivos. El adaptador PSR-18 preserva el stream multipart desde v0.18.0 y rebobina cuerpos seekables tras middleware; los transportes personalizados antiguos conservan cuerpos string. Se mide la subida grande con Guzzle/cURL y se documentan los límites de otros clientes, middleware y respuestas; encodings avanzados y streaming de descarga siguen pendientes. Los objetos uploaded file se rechazan explícitamente al serializar JSON.
 
