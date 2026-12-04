@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -53,10 +53,10 @@ final class GenericCollectionsTest extends TestCase
     {
         $declared = self::declared();
 
-        self::assertContains('/** @extends \\Dmorenof\\SdkRuntime\\TypedArray<string> */', $declared, 'a list of strings');
-        self::assertContains('/** @extends \\Dmorenof\\SdkRuntime\\TypedArray<\\Generic\\Sdk\\DTOs\\Item> */', $declared, 'a list of models');
-        self::assertContains('/** @extends \\Dmorenof\\SdkRuntime\\Map<int> */', $declared, 'a map of integers');
-        self::assertContains('/** @extends \\Dmorenof\\SdkRuntime\\Map<\\Generic\\Sdk\\DTOs\\Item> */', $declared, 'a map of models');
+        self::assertContains('/** @extends \\SDKGenerator\\Runtime\\TypedArray<string> */', $declared, 'a list of strings');
+        self::assertContains('/** @extends \\SDKGenerator\\Runtime\\TypedArray<\\Generic\\Sdk\\DTOs\\Item> */', $declared, 'a list of models');
+        self::assertContains('/** @extends \\SDKGenerator\\Runtime\\Map<int> */', $declared, 'a map of integers');
+        self::assertContains('/** @extends \\SDKGenerator\\Runtime\\Map<\\Generic\\Sdk\\DTOs\\Item> */', $declared, 'a map of models');
     }
 
     public function testAListOfAnythingIsLeftGenericBecauseItsItemTypeHasNoExactName(): void

@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 /** With property hooks (PHP 8.4) a property that has rules checks each value as it is assigned or hydrated. */
@@ -52,7 +52,7 @@ final class PropertyHooksGenerationTest extends TestCase
     {
         $require = json_decode(self::files()['composer.json'], true, 512, JSON_THROW_ON_ERROR)['require'];
         self::assertSame('^8.4', $require['php']);
-        self::assertSame('^1.16.0', $require['sdk-generator/sdk-runtime']);
+        self::assertSame('^2.0.0', $require['sdk-generator/sdk-runtime']);
     }
 
     public function testAGeneratedHookedModelChecksValuesWhenTheyAreAssignedOrHydrated(): void

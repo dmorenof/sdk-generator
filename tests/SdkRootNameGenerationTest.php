@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpApiNameResolver;
-use Dmorenof\SdkGenerator\Generation\PhpNameTransliterator;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpApiNameResolver;
+use SDKGenerator\Generator\Generation\PhpNameTransliterator;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 final class SdkRootNameGenerationTest extends TestCase
@@ -80,12 +80,12 @@ final class SdkRootNameGenerationTest extends TestCase
         };
         spl_autoload_register($loader);
         try {
-            $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+            $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
                 public array $calls = [];
-                public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+                public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
                 {
                     $this->calls[] = [$method, $url, $body];
-                    return new \Dmorenof\SdkRuntime\Transport\HttpResponse(
+                    return new \SDKGenerator\Runtime\Transport\HttpResponse(
                         $method === 'POST' ? 201 : 200,
                         '{"id":88,"name":"Grace","role":"viewer","profile":{"city":"Madrid","visits":1},"labels":[]}',
                     );

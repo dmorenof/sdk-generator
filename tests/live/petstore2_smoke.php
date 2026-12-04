@@ -8,8 +8,8 @@ declare(strict_types=1);
  */
 require __DIR__ . '/../../live-results/petstore2-sdk/vendor/autoload.php';
 
-use Dmorenof\SdkRuntime\ApiException;
-use Dmorenof\SdkRuntime\Security\SecurityCredentials;
+use SDKGenerator\Runtime\ApiException;
+use SDKGenerator\Runtime\Security\SecurityCredentials;
 use Example\PetstoreV2\Client;
 use Example\PetstoreV2\Collections\InputBodyCollection;
 use Example\PetstoreV2\Collections\StringCollection;

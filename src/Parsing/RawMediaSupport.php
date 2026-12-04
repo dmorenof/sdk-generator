@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 /** Recognize bounded raw representations; serialization stays in Guzzle/PSR. */
 final class RawMediaSupport {

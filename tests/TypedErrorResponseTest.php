@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 final class TypedErrorResponseTest extends TestCase
@@ -52,18 +52,18 @@ final class TypedErrorResponseTest extends TestCase
 
     private static function connect(int $status, string $body): \Example\ErrorSdk\Client
     {
-        $transport = new class($status, $body) implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+        $transport = new class($status, $body) implements \SDKGenerator\Runtime\Transport\TransportInterface {
             public function __construct(private int $status, private string $body) {}
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
-                return new \Dmorenof\SdkRuntime\Transport\HttpResponse(
+                return new \SDKGenerator\Runtime\Transport\HttpResponse(
                     $this->status,
                     $this->body,
                     ['X-Correlation-ID' => 'test-123'],
                 );
             }
         };
-        return \Example\ErrorSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
+        return \Example\ErrorSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
     }
 
     public function testDeclaredErrorResponseHydratesTypedDTOAndRetainsRawHTTP(): void
@@ -73,7 +73,7 @@ final class TypedErrorResponseTest extends TestCase
             $client = self::connect(404, $payload);
             $client->resource(\Example\ErrorSdk\Resources\Users::class)->getById(42);
             self::fail('Expected typed HTTP exception');
-        } catch (\Dmorenof\SdkRuntime\ApiException $e) {
+        } catch (\SDKGenerator\Runtime\ApiException $e) {
             self::assertInstanceOf(\RuntimeException::class, $e);
             self::assertSame(404, $e->getCode());
             self::assertSame(404, $e->response->status);
@@ -92,7 +92,7 @@ final class TypedErrorResponseTest extends TestCase
             $client = self::connect(503, '{"message":"Service unavailable","code":503}');
             $client->resource(\Example\ErrorSdk\Resources\Users::class)->getById(42);
             self::fail('Expected HTTP exception');
-        } catch (\Dmorenof\SdkRuntime\ApiException $e) {
+        } catch (\SDKGenerator\Runtime\ApiException $e) {
             self::assertSame(503, $e->response->status);
             self::assertInstanceOf(\Example\ErrorSdk\DTOs\ApiError::class, $e->error);
             self::assertSame(503, $e->error->code);
@@ -105,7 +105,7 @@ final class TypedErrorResponseTest extends TestCase
             $client = self::connect(404, '{"message":"No"}');
             $client->resource(\Example\ErrorSdk\Resources\Users::class)->getById(42);
             self::fail('Expected HTTP exception');
-        } catch (\Dmorenof\SdkRuntime\ApiException $e) {
+        } catch (\SDKGenerator\Runtime\ApiException $e) {
             self::assertSame(404, $e->response->status);
             self::assertSame('{"message":"No"}', $e->response->body);
             // The answer is trusted: the model is built from what the API sent, and nothing went wrong to explain.
@@ -121,7 +121,7 @@ final class TypedErrorResponseTest extends TestCase
             $client = self::connect(404, '{broken');
             $client->resource(\Example\ErrorSdk\Resources\Users::class)->getById(42);
             self::fail('Expected HTTP exception');
-        } catch (\Dmorenof\SdkRuntime\ApiException $e) {
+        } catch (\SDKGenerator\Runtime\ApiException $e) {
             self::assertSame('{broken', $e->response->body);
             self::assertNull($e->error);
             self::assertInstanceOf(\JsonException::class, $e->getPrevious());

@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Generation\PhpResourceNameResolver;
-use Dmorenof\SdkGenerator\Parsing\AlternativesSupport;
-use Dmorenof\SdkGenerator\Parsing\HarArchive;
-use Dmorenof\SdkGenerator\Parsing\PostmanCollection;
-use Dmorenof\SdkGenerator\Parsing\RamlDocument;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Generation\PhpResourceNameResolver;
+use SDKGenerator\Generator\Parsing\AlternativesSupport;
+use SDKGenerator\Generator\Parsing\HarArchive;
+use SDKGenerator\Generator\Parsing\PostmanCollection;
+use SDKGenerator\Generator\Parsing\RamlDocument;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 /**

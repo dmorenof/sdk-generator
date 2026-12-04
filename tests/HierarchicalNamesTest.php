@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpApiNameResolver;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Generation\PhpModelNameResolver;
-use Dmorenof\SdkGenerator\Contract\ModelDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpApiNameResolver;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Generation\PhpModelNameResolver;
+use SDKGenerator\Generator\Contract\ModelDefinition;
+use SDKGenerator\Generator\Contract\SchemaDefinition;
+use SDKGenerator\Generator\Contract\SchemaKind;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -168,18 +168,18 @@ final class HierarchicalNamesTest extends TestCase
         );
         self::assertSame(['commercial', 'residential'], $agency->labels->getArrayCopy());
 
-        $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+        $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
             public array $calls = [];
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
                 $this->calls[] = compact('method', 'url', 'headers', 'body');
-                return new \Dmorenof\SdkRuntime\Transport\HttpResponse(
+                return new \SDKGenerator\Runtime\Transport\HttpResponse(
                     200,
                     '{"name":"An agency","owner":{"email":"agency@example.test"}}',
                 );
             }
         };
-        $client = \CasafariCrmApi\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test', transport: $transport));
+        $client = \CasafariCrmApi\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test', transport: $transport));
         $response = $client->resource(\CasafariCrmApi\Resources\Agencies::class)->postById(27, $agency);
         self::assertSame('An agency', $response->name);
         // JSON objects are unordered; preserve the order-sensitive list assertions above.

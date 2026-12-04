@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -77,7 +77,7 @@ final class CookieGenerationTest extends TestCase
         $config = new \Example\CookieSdk\Configuration();
         $config->httpClient = $http;
         $config->headers = ['COOKIE' => 'default=base'];
-        $config->securityCredentials = new \Dmorenof\SdkRuntime\Security\SecurityCredentials(['Session' => 'a+/b==']);
+        $config->securityCredentials = new \SDKGenerator\Runtime\Security\SecurityCredentials(['Session' => 'a+/b==']);
         \Example\CookieSdk\Client::configure($config);
         $values = ['theme' => 'a/b,ñ', 'enabled' => false, 'count' => 0, 'empty' => '', 'cookie' => 'caller=ok', 'body' => 'query body'];
         $get = new \Example\CookieSdk\GetParams\Items((object) $values);
@@ -85,7 +85,7 @@ final class CookieGenerationTest extends TestCase
         $values['queryBody'] = $values['body'];
         $values['body'] = (object) ['name' => 'body name'];
         $post = new \Example\CookieSdk\PostParams\Items((object) $values);
-        $resource = \Example\CookieSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make($config->baseUrl, httpClient: $http, headers: $config->headers, securityCredentials: $config->securityCredentials))->resource(\Example\CookieSdk\Resources\Items::class);
+        $resource = \Example\CookieSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make($config->baseUrl, httpClient: $http, headers: $config->headers, securityCredentials: $config->securityCredentials))->resource(\Example\CookieSdk\Resources\Items::class);
         $resource->post($post);
         foreach ($http->requests as $request) {
             self::assertSame('https://example.test/items?body=query%20body', (string) $request->getUri());

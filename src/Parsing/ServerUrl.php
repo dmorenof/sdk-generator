@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 /** Compile OpenAPI server defaults; the shared runtime retains URL execution policy. */
 final class ServerUrl {
@@ -40,7 +40,7 @@ final class ServerUrl {
      * against the client base URL (so it is only checked for characters that could not form a path).
      */
     private static function checked(string $url): string {
-        if (\Dmorenof\SdkRuntime\ServerUrl::isAbsolute($url)) { return \Dmorenof\SdkRuntime\ServerUrl::normalize($url); }
+        if (\SDKGenerator\Runtime\ServerUrl::isAbsolute($url)) { return \SDKGenerator\Runtime\ServerUrl::normalize($url); }
         if ($url === '' || preg_match('/[\x00-\x20\x7f{}?#]/', $url) === 1) {
             throw new \InvalidArgumentException('A relative server must be a plain path without whitespace, query or fragment.');
         }
@@ -48,7 +48,7 @@ final class ServerUrl {
     }
 
     public static function isRelative(string $url): bool {
-        return !\Dmorenof\SdkRuntime\ServerUrl::isAbsolute($url);
+        return !\SDKGenerator\Runtime\ServerUrl::isAbsolute($url);
     }
 
     public static function same(string $left, string $right): bool {

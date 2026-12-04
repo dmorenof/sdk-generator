@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Generation;
+namespace SDKGenerator\Generator\Generation;
 
 use InvalidArgumentException;
 

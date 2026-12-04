@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Generation;
+namespace SDKGenerator\Generator\Generation;
 
-use Dmorenof\SdkGenerator\Contract\ApiContract;
-use Dmorenof\SdkGenerator\Contract\OperationDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
+use SDKGenerator\Generator\Contract\ApiContract;
+use SDKGenerator\Generator\Contract\OperationDefinition;
+use SDKGenerator\Generator\Contract\SchemaKind;
 use InvalidArgumentException;
 
 /**
@@ -58,12 +58,12 @@ final readonly class PhpOperationRequestEmitter
      * @return array{files:array<string,string>,types:array<string,array{identifier:?array,payload:?array}>}
      */
     /** The parameter without the limits of its schema (length, range, pattern): what operations that differ only in those share. */
-    private static function withoutLimits(\Dmorenof\SdkGenerator\Contract\ParameterDefinition $parameter): \Dmorenof\SdkGenerator\Contract\ParameterDefinition
+    private static function withoutLimits(\SDKGenerator\Generator\Contract\ParameterDefinition $parameter): \SDKGenerator\Generator\Contract\ParameterDefinition
     {
         $s = $parameter->schema;
-        return new \Dmorenof\SdkGenerator\Contract\ParameterDefinition(
+        return new \SDKGenerator\Generator\Contract\ParameterDefinition(
             $parameter->wireName, $parameter->location,
-            new \Dmorenof\SdkGenerator\Contract\SchemaDefinition(
+            new \SDKGenerator\Generator\Contract\SchemaDefinition(
                 $s->kind, $s->nullable, $s->format, $s->reference, $s->items, $s->properties, $s->enumValues, $s->additionalProperties,
                 [], $s->branches, null, $s->readOnly, $s->default, $s->hasDefault, $s->writeOnly, $s->title, $s->description, $s->discriminator, $s->annotations,
             ),
@@ -88,7 +88,7 @@ final readonly class PhpOperationRequestEmitter
             $path = implode('/', $segments);
             $namespace = implode('\\', $segments);
             $identifier = null;
-            if (count($pathParameters) === 1 && $pathParameters[0]->schema->kind !== \Dmorenof\SdkGenerator\Contract\SchemaKind::Array
+            if (count($pathParameters) === 1 && $pathParameters[0]->schema->kind !== \SDKGenerator\Generator\Contract\SchemaKind::Array
                 && !isset($this->parameterTypes->objects[$operation->operationId]['path'][$pathParameters[0]->wireName])) {
                 $parameter = $pathParameters[0];
                 $resolved = PhpParameterTypeResolver::resolve(
@@ -242,7 +242,7 @@ final readonly class PhpOperationRequestEmitter
             }
             $parameterType = $this->parameterTypes->objects[$operation->operationId][$parameter->location][$parameter->wireName] ?? null;
             $resolved = $parameterType !== null
-                ? ['type' => $parameterType, 'nullable' => \Dmorenof\SdkGenerator\Parsing\QueryObjectSupport::nullable($parameter->schema, $contract->models), 'enumValues' => []]
+                ? ['type' => $parameterType, 'nullable' => \SDKGenerator\Generator\Parsing\QueryObjectSupport::nullable($parameter->schema, $contract->models), 'enumValues' => []]
                 : PhpParameterTypeResolver::resolve(
                     $parameter->schema, $operation->operationId . '.' . $parameter->wireName, true, $contract->models,
                 );
@@ -283,7 +283,7 @@ final readonly class PhpOperationRequestEmitter
                     : throw new InvalidArgumentException("Missing inline request body type at $operation->operationId"));
             $type = PhpParameterTypeResolver::nullableType($type, !$body->required);
             $fields[] = (PhpDoc::hasArray($type) ? PhpDoc::render([], ['@var ' . PhpDoc::type($type)]) : '') . '    public ' . $type . ' $body;';
-            $schema = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($body->schema, $contract->models);
+            $schema = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($body->schema, $contract->models);
             $rules = $schema->validation;
             if ($schema->pattern !== null) { $rules['pattern'] = $schema->pattern; }
             if ($schema->enumValues !== []) { $rules['enum'] = $schema->enumValues; }
@@ -295,7 +295,7 @@ final readonly class PhpOperationRequestEmitter
         $source = "<?php\n"
             . "declare(strict_types=1);\n\n"
             . "namespace $namespace;\n\n"
-            . "final class $class extends \\Dmorenof\\SdkRuntime\\DTO\n{\n"
+            . "final class $class extends \\SDKGenerator\\Runtime\\DTO\n{\n"
             . ($required === [] ? '' : '    public const array REQUIRED_FIELDS = ' . PhpLiteral::export($required) . ";\n")
             . '    public const array OPERATION_FIELDS = ' . PhpLiteral::export($locations) . ";\n\n";
         if ($propertyMap !== []) {

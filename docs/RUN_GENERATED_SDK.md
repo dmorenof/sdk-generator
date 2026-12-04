@@ -48,10 +48,10 @@ This example specification is **synthetic**. Replace the host with a real API co
 ## 4. Advanced: PSR-18 client and headers
 
 ~~~php
-$config = new \Dmorenof\SdkRuntime\Configuration();
+$config = new \SDKGenerator\Runtime\Configuration();
 $config->baseUrl = 'https://api.example.com/v1';
 $config->httpClient = $yourPsr18Client; // e.g. Guzzle with a configured HandlerStack
-$config->securityCredentials = new \Dmorenof\SdkRuntime\Security\SecurityCredentials([
+$config->securityCredentials = new \SDKGenerator\Runtime\Security\SecurityCredentials([
     'bearerAuth' => $token,
 ]);
 $client = \Example\AccountsSdk\Client::connect($config);

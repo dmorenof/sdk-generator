@@ -7,7 +7,7 @@ php bin/generate-sdk.php capture.har build/my-sdk 'Acme\MySdk' acme/my-sdk
 php bin/generate-sdk.php --inspect capture.har
 ```
 
-The file is recognised by its `log.entries`. It is read as the Postman collection the calls make (`Dmorenof\SdkGenerator\Parsing\HarArchive::toPostman()`), and that collection as the OpenAPI document it describes, so everything in [Postman collections](POSTMAN.md) applies: schemas inferred from the bodies, no property required, objects with the same shape shared as one model. Each guess is printed as a `har_inference` warning (and listed by `--inspect`). A warning does not make `--strict` refuse the archive.
+The file is recognised by its `log.entries`. It is read as the Postman collection the calls make (`SDKGenerator\Generator\Parsing\HarArchive::toPostman()`), and that collection as the OpenAPI document it describes, so everything in [Postman collections](POSTMAN.md) applies: schemas inferred from the bodies, no property required, objects with the same shape shared as one model. Each guess is printed as a `har_inference` warning (and listed by `--inspect`). A warning does not make `--strict` refuse the archive.
 
 ## What is read
 

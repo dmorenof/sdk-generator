@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 final class PhpExecutableEmitterTest extends TestCase
@@ -118,13 +118,13 @@ final class PhpExecutableEmitterTest extends TestCase
         foreach ([...$enumFiles, 'src/Client.php', 'src/Resources/Users.php', 'src/GetParams/Users/ById.php'] as $file) {
             eval(substr($files[$file], strlen('<?php')));
         }
-        $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+        $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
                 throw new \RuntimeException('Valid enum value reached transport.');
             }
         };
-        $client = \Example\EnumParameterSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make(
+        $client = \Example\EnumParameterSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make(
             'https://api.example.test',
             transport: $transport,
         ));
@@ -195,7 +195,7 @@ final class PhpExecutableEmitterTest extends TestCase
         ] as $file) {
             eval(substr($files[$file], strlen('<?php')));
         }
-        $response = \Dmorenof\SdkRuntime\JsonHydrator::decode(
+        $response = \SDKGenerator\Runtime\JsonHydrator::decode(
             '[{"id":7,"name":"Ada"}]',
             \Example\InlineResponseSdk\Collections\Users\ById\Get\UsersByIdCollection::class,
         );
@@ -208,7 +208,7 @@ final class PhpExecutableEmitterTest extends TestCase
         $error = new \Example\InlineResponseSdk\Responses\Errors\Users\ById\GetStatus404Response(
             (object) ['detail' => 'Not found'],
         );
-        self::assertInstanceOf(\Dmorenof\SdkRuntime\DTO::class, $error);
+        self::assertInstanceOf(\SDKGenerator\Runtime\DTO::class, $error);
         self::assertSame('Not found', $error->detail);
     }
 
@@ -245,10 +245,10 @@ final class PhpExecutableEmitterTest extends TestCase
     {
         $this->loadGeneratedClasses();
 
-        $fake = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+        $fake = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
             public array $calls = [];
 
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
                 $this->calls[] = compact('method', 'url', 'headers', 'body');
                 $payload = json_encode([
@@ -258,13 +258,13 @@ final class PhpExecutableEmitterTest extends TestCase
                     'profile' => ['city' => 'Madrid', 'visits' => 3],
                     'labels' => ['php', 'sdk'],
                 ], JSON_THROW_ON_ERROR);
-                return new \Dmorenof\SdkRuntime\Transport\HttpResponse(
+                return new \SDKGenerator\Runtime\Transport\HttpResponse(
                     $method === 'GET' ? 200 : 201,
                     $payload,
                 );
             }
         };
-        $client = \Example\ExecutableSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1/', transport: $fake));
+        $client = \Example\ExecutableSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1/', transport: $fake));
         $user = $client->resource(\Example\ExecutableSdk\Resources\Users::class)->getById(42, new \Example\ExecutableSdk\GetParams\Users\ById((object) ['verbose' => false]));
         self::assertInstanceOf(\Example\ExecutableSdk\DTOs\User::class, $user);
         self::assertSame(42, $user->id);
@@ -300,13 +300,13 @@ final class PhpExecutableEmitterTest extends TestCase
         if (!class_exists(\Example\ExecutableSdk\Client::class, false)) {
             $this->loadGeneratedClasses();
         }
-        $fake = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+        $fake = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
-                return new \Dmorenof\SdkRuntime\Transport\HttpResponse(404, '{"error":"not found"}');
+                return new \SDKGenerator\Runtime\Transport\HttpResponse(404, '{"error":"not found"}');
             }
         };
-        $client = \Example\ExecutableSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $fake));
+        $client = \Example\ExecutableSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $fake));
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Unexpected HTTP status from GET /users/{id}: 404');
         $client->resource(\Example\ExecutableSdk\Resources\Users::class)->getById(1);
@@ -317,17 +317,17 @@ final class PhpExecutableEmitterTest extends TestCase
         if (!class_exists(\Example\ExecutableSdk\Client::class, false)) {
             $this->loadGeneratedClasses();
         }
-        $fake = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+        $fake = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
-                return new \Dmorenof\SdkRuntime\Transport\HttpResponse(429, '{"reason":"throttled"}');
+                return new \SDKGenerator\Runtime\Transport\HttpResponse(429, '{"reason":"throttled"}');
             }
         };
-        $client = \Example\ExecutableSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $fake));
+        $client = \Example\ExecutableSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $fake));
         try {
             $client->resource(\Example\ExecutableSdk\Resources\Users::class)->getById(1);
             self::fail('Unexpected status did not throw');
-        } catch (\Dmorenof\SdkRuntime\ApiException $e) {
+        } catch (\SDKGenerator\Runtime\ApiException $e) {
             self::assertSame(429, $e->getCode());
             self::assertNull($e->error);
             self::assertSame('{"reason":"throttled"}', $e->response->body);
@@ -339,13 +339,13 @@ final class PhpExecutableEmitterTest extends TestCase
         if (!class_exists(\Example\ExecutableSdk\Client::class, false)) {
             $this->loadGeneratedClasses();
         }
-        $fake = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+        $fake = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
-                return new \Dmorenof\SdkRuntime\Transport\HttpResponse(200, '{"name":"Ada"}');
+                return new \SDKGenerator\Runtime\Transport\HttpResponse(200, '{"name":"Ada"}');
             }
         };
-        $client = \Example\ExecutableSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $fake));
+        $client = \Example\ExecutableSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $fake));
         // The answer is trusted: the field the API left out is simply not set.
         $user = $client->resource(\Example\ExecutableSdk\Resources\Users::class)->getById(1);
         self::assertSame('Ada', $user->name);
@@ -357,13 +357,13 @@ final class PhpExecutableEmitterTest extends TestCase
         if (!class_exists(\Example\ExecutableSdk\Client::class, false)) {
             $this->loadGeneratedClasses();
         }
-        $fake = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+        $fake = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
-                return new \Dmorenof\SdkRuntime\Transport\HttpResponse(200, '{"id":"oops","name":"Ada"}');
+                return new \SDKGenerator\Runtime\Transport\HttpResponse(200, '{"id":"oops","name":"Ada"}');
             }
         };
-        $client = \Example\ExecutableSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $fake));
+        $client = \Example\ExecutableSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $fake));
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionMessage('Invalid scalar value');
         $client->resource(\Example\ExecutableSdk\Resources\Users::class)->getById(1);

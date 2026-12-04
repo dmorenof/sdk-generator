@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Diagnostics\DocumentInspector;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\ForeignSpecification;
-use Dmorenof\SdkGenerator\Parsing\HarArchive;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkGenerator\Tests\Support\Cfg;
-use Dmorenof\SdkRuntime\Security\SecurityCredentials;
+use SDKGenerator\Generator\Diagnostics\DocumentInspector;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\ForeignSpecification;
+use SDKGenerator\Generator\Parsing\HarArchive;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Tests\Support\Cfg;
+use SDKGenerator\Runtime\Security\SecurityCredentials;
 use GuzzleHttp\Psr7\Response;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;

@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 final class FlatApiGenerationTest extends TestCase
@@ -51,12 +51,12 @@ final class FlatApiGenerationTest extends TestCase
             self::assertStringContainsString('Client::configure', $e->getMessage());
         }
 
-        $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+        $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
             public array $calls = [];
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
                 $this->calls[] = compact('method', 'url', 'headers', 'body');
-                return new \Dmorenof\SdkRuntime\Transport\HttpResponse(
+                return new \SDKGenerator\Runtime\Transport\HttpResponse(
                     $method === 'POST' ? 201 : 200,
                     '{"id":88,"name":"Grace","role":"viewer","profile":{"city":"Madrid","visits":1},"labels":[]}',
                 );
@@ -84,12 +84,12 @@ final class FlatApiGenerationTest extends TestCase
         \Example\FlatSdk\Users::getById(88);
         self::assertSame('https://first.test/v1/users/88', $transport->calls[2]['url']);
 
-        $nextTransport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+        $nextTransport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
             public array $calls = [];
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
                 $this->calls[] = $url;
-                return new \Dmorenof\SdkRuntime\Transport\HttpResponse(
+                return new \SDKGenerator\Runtime\Transport\HttpResponse(
                     200, '{"id":88,"name":"Second","role":"viewer","profile":{"city":"Madrid","visits":1},"labels":[]}'
                 );
             }

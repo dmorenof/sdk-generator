@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 require __DIR__ . '/../../live-results/frankfurter-sdk/vendor/autoload.php';
 
-use Dmorenof\SdkRuntime\ApiException;
+use SDKGenerator\Runtime\ApiException;
 use Example\Frankfurter\Client;
 use Example\Frankfurter\Configuration;
 use Example\Frankfurter\Enums\Base;

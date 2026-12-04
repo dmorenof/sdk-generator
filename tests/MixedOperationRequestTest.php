@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 /** Functional acceptance of combined path/query/body Request semantics. */
@@ -47,28 +47,28 @@ final class MixedOperationRequestTest extends TestCase
 
     public function testPathQueryAndBodyUseOneTypedRequestWithoutDoubleJsonEncoding(): void
     {
-        $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+        $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
             /** @var list<array<string, mixed>> */
             public array $calls = [];
 
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
                 $this->calls[] = compact('method', 'url', 'headers', 'body');
-                return new \Dmorenof\SdkRuntime\Transport\HttpResponse(
+                return new \SDKGenerator\Runtime\Transport\HttpResponse(
                     201,
                     '{"id":88,"name":"Ada"}',
                 );
             }
         };
 
-        $client = \Example\MixedSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
+        $client = \Example\MixedSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
         $body = new \Example\MixedSdk\DTOs\NewUser((object) ['name' => 'Ada', 'role' => 'viewer']);
 
         $params = new \Example\MixedSdk\PostParams\Groups\ByGroup\Users();
         $params->trace = false;
         $params->body = $body;
         $result = $client->resource(\Example\MixedSdk\Resources\Groups\ByGroup\Users::class)->post('my group', $params);
-        self::assertInstanceOf(\Dmorenof\SdkRuntime\DTO::class, $result);
+        self::assertInstanceOf(\SDKGenerator\Runtime\DTO::class, $result);
         self::assertSame('Ada', $result->name);
         self::assertCount(1, $transport->calls);
         self::assertSame('POST', $transport->calls[0]['method']);
@@ -82,15 +82,15 @@ final class MixedOperationRequestTest extends TestCase
 
     public function testMissingRequiredOperationPathFieldFailsBeforeTransport(): void
     {
-        $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+        $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
             public int $sent = 0;
-            public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+            public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
             {
                 $this->sent++;
                 throw new \LogicException('Request should have been blocked');
             }
         };
-        $client = \Example\MixedSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
+        $client = \Example\MixedSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
         try {
             $client->resource(\Example\MixedSdk\Resources\Groups\ByGroup\Users::class)->post(
                 params: new \Example\MixedSdk\PostParams\Groups\ByGroup\Users((object) [

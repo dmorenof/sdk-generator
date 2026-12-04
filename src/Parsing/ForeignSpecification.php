@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 /**
  * Recognises a specification that is not OpenAPI or Swagger and converts it to the OpenAPI 3.1 document it describes:

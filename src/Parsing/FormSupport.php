@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
-use Dmorenof\SdkGenerator\Contract\ModelDefinition;
-use Dmorenof\SdkGenerator\Contract\RequestBodyDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
+use SDKGenerator\Generator\Contract\ModelDefinition;
+use SDKGenerator\Generator\Contract\RequestBodyDefinition;
+use SDKGenerator\Generator\Contract\SchemaDefinition;
+use SDKGenerator\Generator\Contract\SchemaKind;
 
 /** Form encodings reuse parameter expansion and JSON multipart serialization. */
 final class FormSupport
@@ -110,8 +110,8 @@ final class FormSupport
                 if (!self::name($property->wireName)) { return null; }
                 continue;
             }
-            $options = new \Dmorenof\SdkGenerator\Contract\ParameterSerialization(style: $fieldEncoding['style'] ?? 'form', explode: $fieldEncoding['explode'] ?? null);
-            $asParameter = new \Dmorenof\SdkGenerator\Contract\ParameterDefinition($property->wireName, 'query', $field, $property->required, $options);
+            $options = new \SDKGenerator\Generator\Contract\ParameterSerialization(style: $fieldEncoding['style'] ?? 'form', explode: $fieldEncoding['explode'] ?? null);
+            $asParameter = new \SDKGenerator\Generator\Contract\ParameterDefinition($property->wireName, 'query', $field, $property->required, $options);
             if (!$multipart && QueryObjectSupport::supported($asParameter, $models)) {
                 $formats[$property->wireName] = QueryObjectSupport::format($options, 'query', $asParameter, $models);
                 continue;

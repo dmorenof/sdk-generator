@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Diagnostics\DocumentInspector;
+use SDKGenerator\Generator\Diagnostics\DocumentInspector;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 

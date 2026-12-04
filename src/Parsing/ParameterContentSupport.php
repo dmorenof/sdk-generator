@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
-use Dmorenof\SdkGenerator\Contract\ParameterDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
+use SDKGenerator\Generator\Contract\ParameterDefinition;
+use SDKGenerator\Generator\Contract\SchemaKind;
 
 /** One content representation, shared by normalization, audit and emission. */
 final class ParameterContentSupport
@@ -28,7 +28,7 @@ final class ParameterContentSupport
         }
         if (($parameter['in'] ?? '') === 'cookie') {
             try {
-                \Dmorenof\SdkRuntime\CookieHeader::pair($parameter['name'] ?? '', '');
+                \SDKGenerator\Runtime\CookieHeader::pair($parameter['name'] ?? '', '');
             } catch (\UnexpectedValueException|\TypeError) {
                 return null;
             }
@@ -36,7 +36,7 @@ final class ParameterContentSupport
         return ['mediaType' => $media, 'schema' => $definition['schema']];
     }
 
-    /** @param list<\Dmorenof\SdkGenerator\Contract\ModelDefinition> $models */
+    /** @param list<\SDKGenerator\Generator\Contract\ModelDefinition> $models */
     public static function supported(ParameterDefinition $parameter, array $models): bool
     {
         if (count($parameter->content) !== 1 || !in_array(strtolower($parameter->content[0]->mediaType), ['application/json', 'text/plain'], true)

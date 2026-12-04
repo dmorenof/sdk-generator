@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\ResponseHeaderSupport;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\ResponseHeaderSupport;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
@@ -68,7 +68,7 @@ final class ResponseHeadersGenerationTest extends TestCase
                 return new Response(200, $this->headers, '{"id":1,"name":"Ada"}');
             }
         };
-        $client = ($namespace . '\\Client')::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', $http));
+        $client = ($namespace . '\\Client')::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', $http));
         return $client->resource(($namespace . '\\Resources\\Users'));
     }
 

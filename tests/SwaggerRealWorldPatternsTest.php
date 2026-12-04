@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Diagnostics\ContractAuditor;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Diagnostics\ContractAuditor;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 /** Patterns the Swagger Petstore (Swagger 2.0) uses and real Swagger documents share. */
@@ -76,7 +76,7 @@ final class SwaggerRealWorldPatternsTest extends TestCase
         );
         self::assertSame([], array_values($errors));
         $all = implode("\n", self::files());
-        self::assertStringContainsString('extends \\Dmorenof\\SdkRuntime\\TypedArray', $all);
+        self::assertStringContainsString('extends \\SDKGenerator\\Runtime\\TypedArray', $all);
         self::assertMatchesRegularExpression('/function post\(\\\\Example\\\\SwaggerReal\\\\Collections\\\\\w+ \$payload\): void/', $all);
     }
 

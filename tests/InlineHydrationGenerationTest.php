@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 /** A generated model converts the common JSON members inline; every other member and every unexpected value takes the general path. */
@@ -66,7 +66,7 @@ final class InlineHydrationGenerationTest extends TestCase
     public function testAListOfPlainModelsBuildsAModelFromEachObject(): void
     {
         $model = self::files()['src/DTOs/User.php'];
-        self::assertStringContainsString("'places' => is_array(\$value) && array_is_list(\$value) && array_all(\$value, static fn (mixed \$item): bool => \$item instanceof \\stdClass) ? \$this->places = new \\Example\\Inline\\Collections\\User\\PlacesCollection(\\Dmorenof\\SdkRuntime\\Hydrator::models(\$value, \\Example\\Inline\\DTOs\\Address::class)) : parent::assignMember(", $model);
+        self::assertStringContainsString("'places' => is_array(\$value) && array_is_list(\$value) && array_all(\$value, static fn (mixed \$item): bool => \$item instanceof \\stdClass) ? \$this->places = new \\Example\\Inline\\Collections\\User\\PlacesCollection(\\SDKGenerator\\Runtime\\Hydrator::models(\$value, \\Example\\Inline\\DTOs\\Address::class)) : parent::assignMember(", $model);
     }
 
     public function testAGeneratedModelBuildsTheSameValuesAndRefusesTheSameValuesAsTheGeneralPath(): void
@@ -90,7 +90,7 @@ final class InlineHydrationGenerationTest extends TestCase
             $class = 'Example\\InlineRun\\DTOs\\User';
             $json = '{"name":"Ada","age":null,"score":1,"active":true,"role":"admin","level":2,"address":{"city":"Madrid"},"tags":["a"],"display-name":"Dee","extra":1}';
             // `score` is an integer in the JSON and a float in the model: the general path converts it.
-            $user = \Dmorenof\SdkRuntime\JsonHydrator::decode($json, $class);
+            $user = \SDKGenerator\Runtime\JsonHydrator::decode($json, $class);
             self::assertSame('Ada', $user->name);
             self::assertNull($user->age);
             self::assertSame(1.0, $user->score);
@@ -99,7 +99,7 @@ final class InlineHydrationGenerationTest extends TestCase
             self::assertSame('admin', $user->role->value);
 
             self::assertSame(['a'], $user->tags->getArrayCopy());
-            $withPlaces = \Dmorenof\SdkRuntime\JsonHydrator::decode('{"name":"Ada","places":[{"city":"A"},{"city":"B"}]}', $class);
+            $withPlaces = \SDKGenerator\Runtime\JsonHydrator::decode('{"name":"Ada","places":[{"city":"A"},{"city":"B"}]}', $class);
             self::assertSame(['A', 'B'], array_map(static fn ($place): string => $place->city, $withPlaces->places->getArrayCopy()));
             foreach ([['name' => 5], ['name' => 'Ada', 'role' => 'nope'], ['name' => 'Ada', 'age' => 'x'], ['name' => 'Ada', 'address' => 'x'],
                 ['name' => 'Ada', 'tags' => ['a', 1]], ['name' => 'Ada', 'tags' => 'a'], ['name' => 'Ada', 'places' => [(object) ['city' => 'A'], 'x']], ['name' => 'Ada', 'places' => 'x']] as $bad) {

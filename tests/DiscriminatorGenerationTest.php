@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 final class DiscriminatorGenerationTest extends TestCase
@@ -279,7 +279,7 @@ final class DiscriminatorGenerationTest extends TestCase
             new \GuzzleHttp\Psr7\Response(200, ['Content-Type' => 'application/json'], '{"pet_type":"canine","bark":true}'),
             new \GuzzleHttp\Psr7\Response(200, ['Content-Type' => 'application/json'], '{"pet_type":"feline"}'),
         ]))]);
-        $client = \Example\DiscriminatedPets\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://example.test', $http));
+        $client = \Example\DiscriminatedPets\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://example.test', $http));
         self::assertInstanceOf(\Example\DiscriminatedPets\DTOs\Dog::class, $client->resource(\Example\DiscriminatedPets\Resources\Pet::class)->get());
         $choice = $client->resource(\Example\DiscriminatedPets\Resources\Choice::class)->get();
         self::assertInstanceOf(\Example\DiscriminatedPets\DTOs\Cat::class, $choice->matchedVariants()[0]);
@@ -290,7 +290,7 @@ final class DiscriminatorGenerationTest extends TestCase
         $http = new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\MockHandler([
             new \GuzzleHttp\Psr7\Response(200, ['Content-Type' => 'application/json'], '{"pet_type":"Dog"}'),
         ]))]);
-        $client = \Example\StrictAmbiguousPets\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://example.test', $http));
+        $client = \Example\StrictAmbiguousPets\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://example.test', $http));
         $this->expectException(\UnexpectedValueException::class);
         $this->expectExceptionMessage('found 2');
         $client->resource(\Example\StrictAmbiguousPets\Resources\Choice::class)->get();
@@ -301,7 +301,7 @@ final class DiscriminatorGenerationTest extends TestCase
         $http = new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\MockHandler([
             new \GuzzleHttp\Psr7\Response(200, ['Content-Type' => 'application/json'], '{"pet_type":"Dog"}'),
         ]))]);
-        $client = \Example\AmbiguousPets\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://example.test', $http));
+        $client = \Example\AmbiguousPets\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://example.test', $http));
         $choice = $client->resource(\Example\AmbiguousPets\Resources\Choice::class)->get();
         self::assertInstanceOf(\Example\AmbiguousPets\DTOs\Dog::class, $choice->matchedVariants()[0]);
     }

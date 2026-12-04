@@ -1,21 +1,21 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
-use Dmorenof\SdkGenerator\Contract\ApiContract;
-use Dmorenof\SdkGenerator\Contract\ModelDefinition;
-use Dmorenof\SdkGenerator\Contract\OperationDefinition;
-use Dmorenof\SdkGenerator\Contract\ParameterDefinition;
-use Dmorenof\SdkGenerator\Contract\ParameterSerialization;
-use Dmorenof\SdkGenerator\Contract\MediaTypeDefinition;
-use Dmorenof\SdkGenerator\Contract\PropertyDefinition;
-use Dmorenof\SdkGenerator\Contract\RequestBodyDefinition;
-use Dmorenof\SdkGenerator\Contract\ResponseDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaDefinition;
-use Dmorenof\SdkGenerator\Contract\DiscriminatorDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
-use Dmorenof\SdkGenerator\Contract\SecuritySchemeDefinition;
+use SDKGenerator\Generator\Contract\ApiContract;
+use SDKGenerator\Generator\Contract\ModelDefinition;
+use SDKGenerator\Generator\Contract\OperationDefinition;
+use SDKGenerator\Generator\Contract\ParameterDefinition;
+use SDKGenerator\Generator\Contract\ParameterSerialization;
+use SDKGenerator\Generator\Contract\MediaTypeDefinition;
+use SDKGenerator\Generator\Contract\PropertyDefinition;
+use SDKGenerator\Generator\Contract\RequestBodyDefinition;
+use SDKGenerator\Generator\Contract\ResponseDefinition;
+use SDKGenerator\Generator\Contract\SchemaDefinition;
+use SDKGenerator\Generator\Contract\DiscriminatorDefinition;
+use SDKGenerator\Generator\Contract\SchemaKind;
+use SDKGenerator\Generator\Contract\SecuritySchemeDefinition;
 use InvalidArgumentException;
 use JsonException;
 use Symfony\Component\Yaml\Exception\ParseException;
@@ -117,19 +117,19 @@ final class SpecificationNormalizer
             $bundle = (new LocalFileBundler())->bundle($file, $referenceRoot);
         } catch (FileReferenceException $exception) {
             if ($strict) {
-                throw new \Dmorenof\SdkGenerator\Diagnostics\CompatibilityException([$exception->diagnostic]);
+                throw new \SDKGenerator\Generator\Diagnostics\CompatibilityException([$exception->diagnostic]);
             }
             throw $exception;
         }
         if ($strict) {
             $errors = [];
-            foreach ((new \Dmorenof\SdkGenerator\Diagnostics\ContractAuditor())->audit($bundle->document, $bundle->source) as $issue) {
+            foreach ((new \SDKGenerator\Generator\Diagnostics\ContractAuditor())->audit($bundle->document, $bundle->source) as $issue) {
                 if ($issue->severity === 'error') {
                     $errors[] = $bundle->mapDiagnostic($issue);
                 }
             }
             if ($errors !== []) {
-                throw new \Dmorenof\SdkGenerator\Diagnostics\CompatibilityException($errors);
+                throw new \SDKGenerator\Generator\Diagnostics\CompatibilityException($errors);
             }
         }
         return $this->fromJson(json_encode($bundle->document, JSON_THROW_ON_ERROR), sourceName: $bundle->source);
@@ -152,11 +152,11 @@ final class SpecificationNormalizer
         $this->jsonSchema31 = preg_match('/^3\.[12]\./', $document['openapi'] ?? '') === 1;
         if ($strict) {
             $errors = array_values(array_filter(
-                (new \Dmorenof\SdkGenerator\Diagnostics\ContractAuditor())->audit($document, $sourceName),
-                static fn (\Dmorenof\SdkGenerator\Diagnostics\Diagnostic $issue): bool => $issue->severity === 'error',
+                (new \SDKGenerator\Generator\Diagnostics\ContractAuditor())->audit($document, $sourceName),
+                static fn (\SDKGenerator\Generator\Diagnostics\Diagnostic $issue): bool => $issue->severity === 'error',
             ));
             if ($errors !== []) {
-                throw new \Dmorenof\SdkGenerator\Diagnostics\CompatibilityException($errors);
+                throw new \SDKGenerator\Generator\Diagnostics\CompatibilityException($errors);
             }
         }
         $document = (new LocalObjectResolver($document))->expandOperations();
@@ -521,7 +521,7 @@ final class SpecificationNormalizer
             // A placeholder called `url_path` or `full_path` is the rest of the path (Starlette's `path` converter, which uDA uses): it
             // keeps its slashes.
             $restOfPath = preg_match('/(^|_)path$/', $name) === 1;
-            $kept[] = new ParameterDefinition($name, 'path', new SchemaDefinition(SchemaKind::String), true, $restOfPath ? new \Dmorenof\SdkGenerator\Contract\ParameterSerialization(allowReserved: true) : new \Dmorenof\SdkGenerator\Contract\ParameterSerialization());
+            $kept[] = new ParameterDefinition($name, 'path', new SchemaDefinition(SchemaKind::String), true, $restOfPath ? new \SDKGenerator\Generator\Contract\ParameterSerialization(allowReserved: true) : new \SDKGenerator\Generator\Contract\ParameterSerialization());
         }
         return $kept;
     }
@@ -569,7 +569,7 @@ final class SpecificationNormalizer
                 if (!is_string($scheme) || !in_array($scheme, ['http', 'https'], true)) {
                     throw new InvalidArgumentException('Swagger transfer schemes currently support only http and https.');
                 }
-                $servers[] = \Dmorenof\SdkRuntime\ServerUrl::normalize($scheme . '://' . $host . $basePath);
+                $servers[] = \SDKGenerator\Runtime\ServerUrl::normalize($scheme . '://' . $host . $basePath);
             }
         } else {
             $declared = array_key_exists('servers', $document) ? $document['servers'] : [];
@@ -786,7 +786,7 @@ final class SpecificationNormalizer
             }
             $declared = null;
             $bodyless = $head || $status === '1XX' || (ctype_digit($status)
-                && !\Dmorenof\SdkRuntime\Operation::allowsResponseBody('GET', (int) $status));
+                && !\SDKGenerator\Runtime\Operation::allowsResponseBody('GET', (int) $status));
             if ($bodyless) {
                 $schema = null;
                 $mediaType = null;
@@ -1748,7 +1748,7 @@ final class SpecificationNormalizer
             catch (InvalidArgumentException $error) {
                 // A reference into the inside of a model (`#/components/schemas/Query/properties/Id`) is that schema, read in place.
                 if (preg_match('~^#/(components/schemas|definitions)/[^/]+/~', $reference) === 1 && !isset($this->inlining[$reference]) && count($this->inlining) < 32) {
-                    $target = \Dmorenof\SdkGenerator\Diagnostics\JsonPointer::resolve($this->document, $reference);
+                    $target = \SDKGenerator\Generator\Diagnostics\JsonPointer::resolve($this->document, $reference);
                     if (is_array($target)) {
                         $this->inlining[$reference] = true;
                         try { return $this->schema(array_diff_key($raw, ['$ref' => true]) + $target, $dialect, $where); }

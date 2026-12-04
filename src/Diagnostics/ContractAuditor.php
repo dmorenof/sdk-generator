@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Diagnostics;
+namespace SDKGenerator\Generator\Diagnostics;
 
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkGenerator\Parsing\LocalObjectResolver;
-use Dmorenof\SdkGenerator\Parsing\OAuthSchemeRules;
-use Dmorenof\SdkGenerator\Parsing\LocalReferenceException;
-use Dmorenof\SdkGenerator\Parsing\ResponseHeaderSupport;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Parsing\LocalObjectResolver;
+use SDKGenerator\Generator\Parsing\OAuthSchemeRules;
+use SDKGenerator\Generator\Parsing\LocalReferenceException;
+use SDKGenerator\Generator\Parsing\ResponseHeaderSupport;
 
 /** Audit HTTP-affecting options which the current executable pipeline would ignore. */
 final class ContractAuditor
@@ -157,7 +157,7 @@ final class ContractAuditor
             }
             $hasForm = array_filter($effective, static fn ($field): bool => ($field['in'] ?? null) === 'formData') !== [];
             $hasBody = array_filter($effective, static fn ($field): bool => ($field['in'] ?? null) === 'body') !== [];
-            $formMedia = \Dmorenof\SdkGenerator\Parsing\FormSupport::swaggerMedia(
+            $formMedia = \SDKGenerator\Generator\Parsing\FormSupport::swaggerMedia(
                 array_key_exists('consumes', $operation) ? $operation['consumes'] : (array_key_exists('consumes', $document) ? $document['consumes'] : false), $effective);
             if ($hasForm) {
                 if ($hasBody) {
@@ -224,7 +224,7 @@ final class ContractAuditor
                         if (!is_array($mediaTypes)) {
                             return;
                         }
-                        $schema = \Dmorenof\SdkGenerator\Parsing\BinaryResponseSupport::swaggerSchema($value['schema'], $mediaTypes)
+                        $schema = \SDKGenerator\Generator\Parsing\BinaryResponseSupport::swaggerSchema($value['schema'], $mediaTypes)
                             ?? $value['schema'];
                         $content = [];
                         foreach ($mediaTypes as $media) {
@@ -585,7 +585,7 @@ final class ContractAuditor
         foreach (is_array($server['variables'] ?? null) ? $server['variables'] : [] as $name => $variable) {
             if (is_array($variable)) { $this->keys($variable, ['default', 'enum'], JsonPointer::append("$pointer/variables", $name), $operation); }
         }
-        try { \Dmorenof\SdkGenerator\Parsing\ServerUrl::expand($server); }
+        try { \SDKGenerator\Generator\Parsing\ServerUrl::expand($server); }
         catch (\InvalidArgumentException $error) {
             $variables = array_key_exists('variables', $server);
             $this->add($variables ? 'invalid_server_variables' : 'unsupported_server_url', $pointer . ($variables ? '/variables' : '/url'), $error->getMessage(), $operation);
@@ -636,12 +636,12 @@ final class ContractAuditor
     {
         if (($this->document['swagger'] ?? null) !== '2.0') { $this->examples($parameter['examples'] ?? [], "$at/examples", $operation); }
         $formField = ($this->document['swagger'] ?? null) === '2.0' && ($parameter['in'] ?? null) === 'formData';
-        $swaggerForm = $formField && \Dmorenof\SdkGenerator\Parsing\FormSupport::swaggerField($parameter, $formMedia);
+        $swaggerForm = $formField && \SDKGenerator\Generator\Parsing\FormSupport::swaggerField($parameter, $formMedia);
         if ($formField && !$swaggerForm) {
             $this->add('swagger_form_field', "$at/type", 'Only scalar formData fields and primitive lists matching consumes are executable; files require multipart and multipart lists require explicit multi.', $operation);
         }
-        $parameterObject = \Dmorenof\SdkGenerator\Parsing\QueryObjectSupport::rawSupported($parameter, $this->document);
-        $parameterArray = \Dmorenof\SdkGenerator\Parsing\QueryArraySupport::rawSupported($parameter, ($this->document['swagger'] ?? null) === '2.0', $this->document);
+        $parameterObject = \SDKGenerator\Generator\Parsing\QueryObjectSupport::rawSupported($parameter, $this->document);
+        $parameterArray = \SDKGenerator\Generator\Parsing\QueryArraySupport::rawSupported($parameter, ($this->document['swagger'] ?? null) === '2.0', $this->document);
         $this->keys($parameter, ['name', 'in', 'required', 'schema', 'content', 'style', 'explode', 'allowReserved', 'allowEmptyValue', 'collectionFormat', '$ref', 'type', 'format', 'items', 'enum', 'default', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'uniqueItems', 'const', 'minProperties', 'maxProperties', 'minLength', 'maxLength', 'pattern', 'minItems', 'maxItems', 'nullable', 'x-nullable'], $at, $operation);
         foreach (['explode', 'allowReserved', 'allowEmptyValue'] as $flag) {
             if (array_key_exists($flag, $parameter) && !is_bool($parameter[$flag])) {
@@ -652,10 +652,10 @@ final class ContractAuditor
         if ($location === 'query' && ($parameter['allowReserved'] ?? false) === true && ($parameter['name'] ?? '') === '') {
             $this->add('invalid_parameter_name', "$at/name", 'Reserved query expansion requires a non-empty parameter name.', $operation);
         }
-        $parameterContent = !isset($this->document['swagger']) ? \Dmorenof\SdkGenerator\Parsing\ParameterContentSupport::raw($parameter) : null;
+        $parameterContent = !isset($this->document['swagger']) ? \SDKGenerator\Generator\Parsing\ParameterContentSupport::raw($parameter) : null;
         $effectiveSchema = $parameter['schema'] ?? $parameter;
         if (is_array($effectiveSchema) && isset($effectiveSchema['$ref'])) {
-            try { $effectiveSchema = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::raw($effectiveSchema, $this->document); }
+            try { $effectiveSchema = \SDKGenerator\Generator\Parsing\SchemaReferences::raw($effectiveSchema, $this->document); }
             catch (\InvalidArgumentException|\TypeError) { $effectiveSchema = []; }
         }
         $effectiveType = is_array($effectiveSchema) ? ($effectiveSchema['type'] ?? null) : null;
@@ -715,15 +715,15 @@ final class ContractAuditor
             if (!is_array($definition)) {
                 continue;
             }
-            $form = $request && in_array($media, [\Dmorenof\SdkGenerator\Parsing\FormSupport::MEDIA, \Dmorenof\SdkGenerator\Parsing\FormSupport::MULTIPART], true)
-                && \Dmorenof\SdkGenerator\Parsing\FormSupport::rawSupported($definition, $this->document, $media === \Dmorenof\SdkGenerator\Parsing\FormSupport::MULTIPART);
+            $form = $request && in_array($media, [\SDKGenerator\Generator\Parsing\FormSupport::MEDIA, \SDKGenerator\Generator\Parsing\FormSupport::MULTIPART], true)
+                && \SDKGenerator\Generator\Parsing\FormSupport::rawSupported($definition, $this->document, $media === \SDKGenerator\Generator\Parsing\FormSupport::MULTIPART);
             $this->keys($definition, ['schema', 'encoding'], $at, $operation);
             $this->examples($definition['examples'] ?? [], "$at/examples", $operation);
             if (array_key_exists('schema', $definition)) {
                 $this->schema($definition['schema'], "$at/schema", $operation);
             }
-            $binary = $response && \Dmorenof\SdkGenerator\Parsing\BinaryResponseSupport::selected([$media => $definition], $this->document);
-            $raw = ($request || $response) && \Dmorenof\SdkGenerator\Parsing\RawMediaSupport::supported($definition, $media, $this->document, $request);
+            $binary = $response && \SDKGenerator\Generator\Parsing\BinaryResponseSupport::selected([$media => $definition], $this->document);
+            $raw = ($request || $response) && \SDKGenerator\Generator\Parsing\RawMediaSupport::supported($definition, $media, $this->document, $request);
             if (!$form && !$binary && !$raw && !($parameter && strtolower($media) === 'text/plain') && !preg_match('~^application/(?:[a-z0-9!#$&^_.+\-]+\+)?json(?:\s*;|$)~i', $media)) {
                 $this->add('media_type', $at, 'This representation is preserved but has no supported serializer in this position.', $operation, 'warning');
             }
@@ -746,20 +746,20 @@ final class ContractAuditor
         if (!is_array($content) || $content === []) {
             return;
         }
-        if (\Dmorenof\SdkGenerator\Parsing\RawMediaSupport::selected($content, $this->document, $request) !== null) { return; }
-        if (!$request && \Dmorenof\SdkGenerator\Parsing\BinaryResponseSupport::selected($content, $this->document)) {
+        if (\SDKGenerator\Generator\Parsing\RawMediaSupport::selected($content, $this->document, $request) !== null) { return; }
+        if (!$request && \SDKGenerator\Generator\Parsing\BinaryResponseSupport::selected($content, $this->document)) {
             return;
         }
         $hasJson = $request && count(array_filter(array_keys($content), static fn ($media): bool => is_string($media)
             && preg_match('~^application/(?:[a-z0-9!#$&^_.+\-]+\+)?json(?:\s*;|$)~i', $media) === 1)) > 0;
         foreach (array_keys($content) as $media) {
-            if (is_string($media) && \Dmorenof\SdkGenerator\Parsing\RawMediaSupport::json($media)) {
+            if (is_string($media) && \SDKGenerator\Generator\Parsing\RawMediaSupport::json($media)) {
                 return;
             }
-            $formMedia = isset($content[\Dmorenof\SdkGenerator\Parsing\FormSupport::MEDIA]['schema'])
-                ? \Dmorenof\SdkGenerator\Parsing\FormSupport::MEDIA : \Dmorenof\SdkGenerator\Parsing\FormSupport::MULTIPART;
+            $formMedia = isset($content[\SDKGenerator\Generator\Parsing\FormSupport::MEDIA]['schema'])
+                ? \SDKGenerator\Generator\Parsing\FormSupport::MEDIA : \SDKGenerator\Generator\Parsing\FormSupport::MULTIPART;
             if ($request && !$hasJson && $media === $formMedia
-                && is_array($content[$media]) && \Dmorenof\SdkGenerator\Parsing\FormSupport::rawSupported($content[$media], $this->document, $media === \Dmorenof\SdkGenerator\Parsing\FormSupport::MULTIPART)) {
+                && is_array($content[$media]) && \SDKGenerator\Generator\Parsing\FormSupport::rawSupported($content[$media], $this->document, $media === \SDKGenerator\Generator\Parsing\FormSupport::MULTIPART)) {
                 return;
             }
         }
@@ -838,7 +838,7 @@ final class ContractAuditor
             $this->add('unresolved_reference', $pointer, $exception->getMessage(), $operation, 'error', $chain);
             return;
         }
-        try { \Dmorenof\SdkGenerator\Parsing\SchemaReferences::localName($reference, isset($this->document['swagger']) ? 'swagger2' : 'openapi3'); $modelReference = true; }
+        try { \SDKGenerator\Generator\Parsing\SchemaReferences::localName($reference, isset($this->document['swagger']) ? 'swagger2' : 'openapi3'); $modelReference = true; }
         catch (\InvalidArgumentException) { $modelReference = false; }
         // A reference into the inside of a model (`#/components/schemas/Query/properties/Id`) is read as that schema, in place.
         $insideModel = $schema && !$modelReference && preg_match('~^#/(components/schemas|definitions)/[^/]+/~', $reference) === 1;

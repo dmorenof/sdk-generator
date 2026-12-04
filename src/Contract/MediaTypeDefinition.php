@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Contract;
+namespace SDKGenerator\Generator\Contract;
 
 /** A declared representation, distinct from the representation selected for execution. */
 final readonly class MediaTypeDefinition

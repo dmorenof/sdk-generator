@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
 use PHPUnit\Framework\TestCase;
 
@@ -78,19 +78,19 @@ spl_autoload_register(static function (string $class) use ($argv): void {
     }
 });
 
-$fake = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
-    public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+$fake = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
+    public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
     {
         if ($method !== 'GET' || $url !== 'https://api.example.test/v1/users/88?verbose=true') {
             throw new RuntimeException('Unexpected wire request: ' . $method . ' ' . $url);
         }
-        return new \Dmorenof\SdkRuntime\Transport\HttpResponse(
+        return new \SDKGenerator\Runtime\Transport\HttpResponse(
             200,
             '{"id":88,"name":"Demo","role":"viewer","profile":{"city":"Bilbao","visits":2},"labels":["php"]}',
         );
     }
 };
-$client = \Acme\PublicSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $fake));
+$client = \Acme\PublicSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $fake));
 $user = $client->resource(\Acme\PublicSdk\Resources\Users::class)->getById(88, new \Acme\PublicSdk\GetParams\Users\ById((object) ['verbose' => true]));
 if (!$user instanceof \Acme\PublicSdk\DTOs\User
     || $user->role !== \Acme\PublicSdk\Enums\User\RoleEnum::Viewer

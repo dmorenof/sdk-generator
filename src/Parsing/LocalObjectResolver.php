@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
-use Dmorenof\SdkGenerator\Diagnostics\JsonPointer;
+use SDKGenerator\Generator\Diagnostics\JsonPointer;
 
 /** Resolve supported Reference Objects; never dereference schemas or example data. */
 final class LocalObjectResolver

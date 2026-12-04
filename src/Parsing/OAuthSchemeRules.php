@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 /**
  * What an OAuth 2.0 or OpenID Connect security scheme must declare, shared by the normalizer (which refuses a

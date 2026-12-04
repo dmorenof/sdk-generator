@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Diagnostics\DocumentInspector;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
+use SDKGenerator\Generator\Diagnostics\DocumentInspector;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Contract\SchemaKind;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -17,7 +17,7 @@ final class ParameterOverrideTest extends TestCase
     {
         return json_decode(file_get_contents(__DIR__.'/fixtures/parameter-overrides-openapi31.json'), true, 512, JSON_THROW_ON_ERROR);
     }
-    private static function contract(array $document, bool $strict = true): \Dmorenof\SdkGenerator\Contract\ApiContract
+    private static function contract(array $document, bool $strict = true): \SDKGenerator\Generator\Contract\ApiContract
     {
         return (new SpecificationNormalizer())->fromJson(json_encode($document, JSON_THROW_ON_ERROR), strict: $strict);
     }
@@ -130,7 +130,7 @@ final class ParameterOverrideTest extends TestCase
         $get = new \Example\OverrideSdk\GetParams\Items\ById((object) ['querySelector' => [0], 'selector' => 'hdr', 'body' => 'query body', 'theme' => 'dark']);
         \Example\OverrideSdk\Items::getById('a', $get);
         $post = new \Example\OverrideSdk\PostParams\Items\ById((object) ['querySelector' => 'x/y', 'selector' => 'h', 'queryBody' => 'query body', 'theme' => 'dark', 'body' => (object) ['name' => 'body name']]);
-        $resource = \Example\OverrideSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make($configuration->baseUrl, httpClient: $http))->resource(\Example\OverrideSdk\Resources\Items::class);
+        $resource = \Example\OverrideSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make($configuration->baseUrl, httpClient: $http))->resource(\Example\OverrideSdk\Resources\Items::class);
         $resource->postById('a', $post);
         self::assertSame('https://example.test/items/.a?body=query%20body&selector=0', (string) $http->requests[0]->getUri());
         self::assertSame('hdr', $http->requests[0]->getHeaderLine('selector'));

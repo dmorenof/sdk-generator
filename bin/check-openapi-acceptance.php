@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
-use Dmorenof\SdkGenerator\Acceptance\OpenApiAcceptanceAnalyzer;
+use SDKGenerator\Generator\Acceptance\OpenApiAcceptanceAnalyzer;
 
 $arguments = [];
 $resolveLocal = false;
@@ -25,7 +25,7 @@ if (!in_array(count($arguments), [1, 3], true) || (count($arguments) === 3 && $a
 }
 try {
     $input = $arguments[0];
-    $bundle = $resolveLocal ? (new \Dmorenof\SdkGenerator\Parsing\LocalFileBundler())->bundle($input, $referenceRoot,
+    $bundle = $resolveLocal ? (new \SDKGenerator\Generator\Parsing\LocalFileBundler())->bundle($input, $referenceRoot,
         count($arguments) === 3 ? $arguments[2] : null) : null;
     $source = $bundle === null ? @file_get_contents($input) : null;
     if ($bundle === null && $source === false) {
@@ -69,7 +69,7 @@ try {
     // An honest failing gate until EVERY operation and the entire source generate.
     exit($report['accepted'] ? 0 : 1);
 } catch (Throwable $exception) {
-    $drift = $exception instanceof \Dmorenof\SdkGenerator\Parsing\FileReferenceException && $exception->diagnostic->code === 'source_hash_mismatch';
+    $drift = $exception instanceof \SDKGenerator\Generator\Parsing\FileReferenceException && $exception->diagnostic->code === 'source_hash_mismatch';
     fwrite(STDERR, ($drift ? 'SPECIFICATION DRIFT: ' : 'Acceptance analysis failed: ') . $exception->getMessage() . "\n");
     exit($drift ? 3 : 2);
 }

@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Tests;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkRuntime\ApiException;
+namespace SDKGenerator\Generator\Tests;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Runtime\ApiException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -24,7 +24,7 @@ final class ErrorPayloadsGenerationTest extends TestCase {
                 return new \GuzzleHttp\Psr7\Response($this->status, ['X-Trace' => 'trace'], $this->body);
             }
         };
-        try { \Example\ErrorPayloadSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://example.test', httpClient: $http))->resource(\Example\ErrorPayloadSdk\Resources\Errors::class)->getById($status); self::fail('HTTP error became success.'); }
+        try { \Example\ErrorPayloadSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://example.test', httpClient: $http))->resource(\Example\ErrorPayloadSdk\Resources\Errors::class)->getById($status); self::fail('HTTP error became success.'); }
         catch (ApiException $error) { self::assertSame($status, $error->getCode()); self::assertSame($body, $error->response->body); return $error; }
     }
     public function testJsonYamlAndOpenApi30PreserveGeneralErrorDescriptors(): void {
@@ -41,9 +41,9 @@ final class ErrorPayloadsGenerationTest extends TestCase {
     }
     public function testCollectionsMapsCompositionsAndLegacyDtoErrorsReuseRuntime(): void {
         $list = $this->error(401, '[1,2]'); self::assertSame([1, 2], iterator_to_array($list->payload)); self::assertNull($list->error);
-        $map = $this->error(402, '{"one":1}'); self::assertInstanceOf(\Dmorenof\SdkRuntime\Map::class, $map->payload); self::assertSame(1, $map->payload['one']);
-        $composition = $this->error(409, '"many"'); self::assertInstanceOf(\Dmorenof\SdkRuntime\OneOf::class, $composition->payload); self::assertSame(['many'], $composition->payload->matchedVariants());
-        $dto = $this->error(500, '{"code":500,"message":"failed"}'); self::assertInstanceOf(\Dmorenof\SdkRuntime\DTO::class, $dto->error); self::assertSame($dto->error, $dto->payload); self::assertSame(500, $dto->error->code); self::assertNull($dto->getPrevious());
+        $map = $this->error(402, '{"one":1}'); self::assertInstanceOf(\SDKGenerator\Runtime\Map::class, $map->payload); self::assertSame(1, $map->payload['one']);
+        $composition = $this->error(409, '"many"'); self::assertInstanceOf(\SDKGenerator\Runtime\OneOf::class, $composition->payload); self::assertSame(['many'], $composition->payload->matchedVariants());
+        $dto = $this->error(500, '{"code":500,"message":"failed"}'); self::assertInstanceOf(\SDKGenerator\Runtime\DTO::class, $dto->error); self::assertSame($dto->error, $dto->payload); self::assertSame(500, $dto->error->code); self::assertNull($dto->getPrevious());
         $bodyless = $this->error(404, 'not JSON'); self::assertNull($bodyless->payload); self::assertNull($bodyless->getPrevious());
     }
     public function testInvalidDeclaredPayloadRetainsRawFailureAndDecodingCause(): void {

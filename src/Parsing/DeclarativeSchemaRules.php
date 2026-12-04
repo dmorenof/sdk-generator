@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 /** JSON Schema assertions which refine a PHP type without introducing a wrapper. */
 final class DeclarativeSchemaRules
@@ -74,14 +74,14 @@ final class DeclarativeSchemaRules
             }
         }
         $json = json_encode((object) $guard, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
-        try { \Dmorenof\SdkRuntime\Constraints::compileSchema($json); }
+        try { \SDKGenerator\Runtime\Constraints::compileSchema($json); }
         catch (\Throwable $error) { throw new \InvalidArgumentException("Invalid declarative schema assertion at $where: " . $error->getMessage(), 0, $error); }
         return [$structural, $json];
     }
 
     /** PHP describes the possible JSON kinds; Opis retains the entire composition. */
     /** @param \Closure(string): (array<mixed>|bool)|null $resolve gives the schema a local `$ref` of a branch points to */
-    public static function native(array $raw, string $where, ?\Closure $resolve = null): \Dmorenof\SdkGenerator\Contract\SchemaDefinition
+    public static function native(array $raw, string $where, ?\Closure $resolve = null): \SDKGenerator\Generator\Contract\SchemaDefinition
     {
         $guard = self::encode(array_diff_key($raw, array_flip(['readOnly', 'writeOnly'])), $where, $resolve);
         foreach (['readOnly', 'writeOnly'] as $flag) {
@@ -95,11 +95,11 @@ final class DeclarativeSchemaRules
             'default' => $raw['default'] ?? null, 'hasDefault' => array_key_exists('default', $raw),
         ];
         if ($types === [] || count($types) === 7) {
-            return new \Dmorenof\SdkGenerator\Contract\SchemaDefinition(\Dmorenof\SdkGenerator\Contract\SchemaKind::Mixed, ...$arguments);
+            return new \SDKGenerator\Generator\Contract\SchemaDefinition(\SDKGenerator\Generator\Contract\SchemaKind::Mixed, ...$arguments);
         }
-        $arguments['kind'] = \Dmorenof\SdkGenerator\Contract\SchemaKind::AnyOf;
-        $arguments['branches'] = array_map(static fn (string $type) => new \Dmorenof\SdkGenerator\Contract\SchemaDefinition(\Dmorenof\SdkGenerator\Contract\SchemaKind::from($type)), $types);
-        return new \Dmorenof\SdkGenerator\Contract\SchemaDefinition(...$arguments);
+        $arguments['kind'] = \SDKGenerator\Generator\Contract\SchemaKind::AnyOf;
+        $arguments['branches'] = array_map(static fn (string $type) => new \SDKGenerator\Generator\Contract\SchemaDefinition(\SDKGenerator\Generator\Contract\SchemaKind::from($type)), $types);
+        return new \SDKGenerator\Generator\Contract\SchemaDefinition(...$arguments);
     }
 
     /** Existing object allOf models keep their public classes and inheritance. */
@@ -146,7 +146,7 @@ final class DeclarativeSchemaRules
     public static function encode(array $raw, string $where, ?\Closure $resolve = null): string
     {
         $json = json_encode(self::schema($raw, $where, $resolve), JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
-        try { \Dmorenof\SdkRuntime\Constraints::compileSchema($json); }
+        try { \SDKGenerator\Runtime\Constraints::compileSchema($json); }
         catch (\Throwable $error) { throw new \InvalidArgumentException("Invalid schema at $where: " . $error->getMessage(), 0, $error); }
         return $json;
     }

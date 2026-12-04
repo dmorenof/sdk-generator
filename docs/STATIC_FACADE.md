@@ -17,7 +17,7 @@ For customizable debugging, attach an HTTP middleware to the shared client befor
 ~~~php
 use Example\AccountsSdk\Client;
 use Example\AccountsSdk\StaticClient;
-use Dmorenof\SdkRuntime\Transport\HttpMiddlewareInterface;
+use SDKGenerator\Runtime\Transport\HttpMiddlewareInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 

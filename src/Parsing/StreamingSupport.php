@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Parsing;
+namespace SDKGenerator\Generator\Parsing;
 
 /** Recognizes response media the runtime delivers lazily as a \Generator (one item per line, record or event). */
 final class StreamingSupport {

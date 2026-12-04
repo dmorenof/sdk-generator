@@ -7,30 +7,30 @@ $process = proc_open([PHP_BINARY, $sdk . '/vendor/sdk-generator/sdk-runtime/test
 if (!is_resource($process)) { throw new RuntimeException('Cannot start server.'); }
 try {
     stream_set_timeout($pipes[1], 15); $port = trim((string) fgets($pipes[1])); if (!ctype_digit($port)) { throw new RuntimeException('Missing port.'); }
-    $resource = \Example\ErrorPayloadSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('http://127.0.0.1:' . $port))->resource(\Example\ErrorPayloadSdk\Resources\Errors::class);
+    $resource = \Example\ErrorPayloadSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('http://127.0.0.1:' . $port))->resource(\Example\ErrorPayloadSdk\Resources\Errors::class);
     $params = new \Example\ErrorPayloadSdk\GetParams\Errors\ById((object) ['trace' => 'all', 'X-Test' => 'header']); $dto = null;
     foreach ([400 => 'issue', 401 => [1, 2], 402 => ['one' => 1], 403 => null, 404 => null, 405 => 'denied', 406 => 'plain error', 407 => "\0\xffbin", 409 => 'many', 422 => 7, 500 => ['code' => 500, 'message' => 'failed']] as $status => $expected) {
         try { $resource->getById($status, $params); throw new RuntimeException('HTTP failure became success.'); }
-        catch (\Dmorenof\SdkRuntime\ApiException $error) {
+        catch (\SDKGenerator\Runtime\ApiException $error) {
             if ($error->getCode() !== $status || $error->getPrevious() !== null) { throw new RuntimeException('HTTP status or valid error decoding changed.'); }
             $value = $error->payload;
-            if ($value instanceof \Dmorenof\SdkRuntime\TypedArray || $value instanceof \Dmorenof\SdkRuntime\Map) { $value = iterator_to_array($value); }
+            if ($value instanceof \SDKGenerator\Runtime\TypedArray || $value instanceof \SDKGenerator\Runtime\Map) { $value = iterator_to_array($value); }
             elseif ($value instanceof \BackedEnum) { $value = $value->value; }
-            elseif ($value instanceof \Dmorenof\SdkRuntime\AnyOf) { $value = $value->matchedVariants()[0]; }
-            elseif ($value instanceof \Dmorenof\SdkRuntime\DTO) { $dto = $value; $value = (array) $value->jsonSerializeForResponse(); }
+            elseif ($value instanceof \SDKGenerator\Runtime\AnyOf) { $value = $value->matchedVariants()[0]; }
+            elseif ($value instanceof \SDKGenerator\Runtime\DTO) { $dto = $value; $value = (array) $value->jsonSerializeForResponse(); }
             if ($value !== $expected || ($status === 500 && $error->error !== $error->payload) || ($status !== 500 && $error->error !== null)) { throw new RuntimeException('Error payload or legacy DTO property changed.'); }
         }
     }
     // An error payload that breaks a rule of its schema is read as it came: the answer is trusted.
     $params->trace = 'short';
     try { $resource->getById(400, $params); throw new RuntimeException('Error status became success.'); }
-    catch (\Dmorenof\SdkRuntime\ApiException $error) {
+    catch (\SDKGenerator\Runtime\ApiException $error) {
         if ($error->getCode() !== 400 || $error->payload === null) { throw new RuntimeException('An error payload outside its rules was not read.'); }
     }
     foreach ([[401, 'json', JsonException::class]] as [$status, $trace, $cause]) {
         $params->trace = $trace;
         try { $resource->getById($status, $params); throw new RuntimeException('Invalid error payload became success.'); }
-        catch (\Dmorenof\SdkRuntime\ApiException $error) {
+        catch (\SDKGenerator\Runtime\ApiException $error) {
             if ($error->getCode() !== $status || $error->payload !== null || !$error->getPrevious() instanceof $cause || $error->response->body === '') { throw new RuntimeException('Invalid decoding lost its HTTP failure/cause.'); }
         }
     }

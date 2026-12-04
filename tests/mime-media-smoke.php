@@ -7,7 +7,7 @@ $process = proc_open([PHP_BINARY, $sdk . '/vendor/sdk-generator/sdk-runtime/test
 if (!is_resource($process)) { throw new RuntimeException('Cannot start server.'); }
 try {
     stream_set_timeout($pipes[1], 20); $port = trim((string) fgets($pipes[1])); if (!ctype_digit($port)) { throw new RuntimeException('Missing port.'); }
-    $client = \Example\MimeMediaSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('http://127.0.0.1:' . $port));
+    $client = \Example\MimeMediaSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('http://127.0.0.1:' . $port));
     if ($client->resource(\Example\MimeMediaSdk\Resources\Csv::class)->post("a,b\n1,2\n") !== "a,b\n3,4\n" || $client->resource(\Example\MimeMediaSdk\Resources\Xml::class)->post('<input>ñ</input>') !== '<reply/>') { throw new RuntimeException('Raw CSV/XML codecs changed.'); }
     $file = tmpfile(); if ($file === false) { throw new RuntimeException('Missing upload.'); } for ($n = 0; $n < 4096; ++$n) { fwrite($file, str_repeat('x', 8192)); }
     $stream = \GuzzleHttp\Psr7\Utils::streamFor($file); $stream->seek(100);
@@ -26,11 +26,11 @@ try {
     if ($mixed->get() !== '<xml/>' || $mixed->get() !== 7 || (string) $mixed->get()->getBody() !== '%PDF bytes' || $mixed->get() !== null) { throw new RuntimeException('Mixed MIME status codecs changed.'); }
     foreach (["error,csv\n", "\0\xfferror"] as $expectedError) {
         try { $mixed->get(); throw new RuntimeException('Raw MIME error became success.'); }
-        catch (\Dmorenof\SdkRuntime\ApiException $error) { if ($error->payload !== $expectedError || $error->getPrevious() !== null) { throw new RuntimeException('Raw MIME error changed.'); } }
+        catch (\SDKGenerator\Runtime\ApiException $error) { if ($error->payload !== $expectedError || $error->getPrevious() !== null) { throw new RuntimeException('Raw MIME error changed.'); } }
     }
-    try { $pdf->get(); throw new RuntimeException('XML error became success.'); } catch (\Dmorenof\SdkRuntime\ApiException $error) { if ($error->payload !== '<error/>') { throw new RuntimeException('XML error decoding changed.'); } }
+    try { $pdf->get(); throw new RuntimeException('XML error became success.'); } catch (\SDKGenerator\Runtime\ApiException $error) { if ($error->payload !== '<error/>') { throw new RuntimeException('XML error decoding changed.'); } }
     $params->body = 'small';
-    try { $image->postById(7, $params); throw new RuntimeException('Problem DTO became success.'); } catch (\Dmorenof\SdkRuntime\ApiException $error) { if ($error->error?->code !== 400 || $error->payload !== $error->error) { throw new RuntimeException('Problem DTO decoding changed.'); } }
-    try { $problem->post($payload); throw new RuntimeException('Problem JSON error became success.'); } catch (\Dmorenof\SdkRuntime\ApiException $error) { if ($error->payload !== 'problem') { throw new RuntimeException('Problem JSON decoded as raw text.'); } }
+    try { $image->postById(7, $params); throw new RuntimeException('Problem DTO became success.'); } catch (\SDKGenerator\Runtime\ApiException $error) { if ($error->error?->code !== 400 || $error->payload !== $error->error) { throw new RuntimeException('Problem DTO decoding changed.'); } }
+    try { $problem->post($payload); throw new RuntimeException('Problem JSON error became success.'); } catch (\SDKGenerator\Runtime\ApiException $error) { if ($error->payload !== 'problem') { throw new RuntimeException('Problem JSON decoded as raw text.'); } }
 } finally { foreach ($pipes as $pipe) { fclose($pipe); } proc_terminate($process); proc_close($process); }
 echo 'PUBLISHED_MIME_MEDIA_SDK_HTTP_OK size=', $bytes, ' peak=', memory_get_peak_usage(true), PHP_EOL;

@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Generation;
+namespace SDKGenerator\Generator\Generation;
 
-use Dmorenof\SdkGenerator\Contract\ApiContract;
-use Dmorenof\SdkGenerator\Contract\OperationDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
+use SDKGenerator\Generator\Contract\ApiContract;
+use SDKGenerator\Generator\Contract\OperationDefinition;
+use SDKGenerator\Generator\Contract\SchemaKind;
 use InvalidArgumentException;
 
 /** Emits instance clients with inherited execution and typed resource methods. */
@@ -40,7 +40,7 @@ final readonly class PhpResourceEmitter
         'servers' => [],
     ];
 
-    /** @var list<\Dmorenof\SdkGenerator\Contract\SecuritySchemeDefinition> */
+    /** @var list<\SDKGenerator\Generator\Contract\SecuritySchemeDefinition> */
     private array $securitySchemes;
     /** @var array<string,array{type:?string,nullable:bool,schemaNullable:bool,noContentAllowed:bool,rules?:array<string,mixed>,byStatus?:array<int|string,array{type:?string,schemaNullable:bool,rules?:array<string,mixed>,mediaType?:string}>}> */
     private array $successTypes;
@@ -50,7 +50,7 @@ final readonly class PhpResourceEmitter
     private array $groupOverrides;
     /** @var array<string,array{identifier:?array,payload:?array}> operationId => public arguments */
     private array $requestTypes;
-    /** @var list<\Dmorenof\SdkGenerator\Contract\ModelDefinition> */
+    /** @var list<\SDKGenerator\Generator\Contract\ModelDefinition> */
     private array $formModels;
     /** @var array<string,array<int|string,array{type:?string,schemaNullable:bool,rules?:array<string,mixed>,mediaType?:string}>> */
     private array $errorResponses;
@@ -147,8 +147,8 @@ PHP;
         return $this->header($this->namespace)
             . 'class Client extends \\' . PhpContractEmitter::RUNTIME_NAMESPACE . "\\ApiClient\n{\n"
             . '    protected const array SECURITY_SCHEMES = ' . PhpLiteral::export($schemes) . ";\n"
-            . (\Dmorenof\SdkGenerator\Parsing\ServerSupport::isDynamic($contract->serverDefinitions)
-                ? '    protected const array SERVERS = ' . PhpLiteral::export(\Dmorenof\SdkGenerator\Parsing\ServerSupport::specs($contract->serverDefinitions)) . ";\n" : '')
+            . (\SDKGenerator\Generator\Parsing\ServerSupport::isDynamic($contract->serverDefinitions)
+                ? '    protected const array SERVERS = ' . PhpLiteral::export(\SDKGenerator\Generator\Parsing\ServerSupport::specs($contract->serverDefinitions)) . ";\n" : '')
             . $methods . "\n}\n";
     }
 
@@ -156,9 +156,9 @@ PHP;
     {
         // A relative root server has no origin to default to: the application supplies the base URL it resolves against.
         $root = $contract->servers[0] ?? '';
-        $baseUrl = PhpLiteral::export(\Dmorenof\SdkGenerator\Parsing\ServerUrl::isRelative($root) ? '' : $root);
+        $baseUrl = PhpLiteral::export(\SDKGenerator\Generator\Parsing\ServerUrl::isRelative($root) ? '' : $root);
         return $this->header($this->namespace)
-            . "final class Configuration extends \\Dmorenof\\SdkRuntime\\Configuration\n{\n"
+            . "final class Configuration extends \\SDKGenerator\\Runtime\\Configuration\n{\n"
             . "    public string \$baseUrl = $baseUrl;\n}\n";
     }
 
@@ -207,16 +207,16 @@ PHP;
                 ?? throw new InvalidArgumentException("Missing route method: $operation->operationId");
             $serverUrl = null;
             $servers = [];
-            if ($operation->serverSource !== 'root' && \Dmorenof\SdkGenerator\Parsing\ServerSupport::isDynamic($operation->serverDefinitions)) {
-                $servers = \Dmorenof\SdkGenerator\Parsing\ServerSupport::specs($operation->serverDefinitions);
+            if ($operation->serverSource !== 'root' && \SDKGenerator\Generator\Parsing\ServerSupport::isDynamic($operation->serverDefinitions)) {
+                $servers = \SDKGenerator\Generator\Parsing\ServerSupport::specs($operation->serverDefinitions);
             } elseif ($operation->serverSource !== 'root') {
                 $selected = $operation->servers[0] ?? null;
-                if ($selected === null || !\Dmorenof\SdkGenerator\Parsing\ServerUrl::isSupported($selected)) {
+                if ($selected === null || !\SDKGenerator\Generator\Parsing\ServerUrl::isSupported($selected)) {
                     throw new InvalidArgumentException("Unsupported operation server at $operation->operationId: only expanded HTTP(S) or relative path servers are executable.");
                 }
                 // Equivalent root declarations still follow the configured client baseUrl.
-                if ($rootServer === null || !\Dmorenof\SdkGenerator\Parsing\ServerUrl::same(rtrim($selected, '/'), rtrim($rootServer, '/'))) {
-                    $serverUrl = \Dmorenof\SdkGenerator\Parsing\ServerUrl::isRelative($selected) ? $selected : rtrim($selected, '/');
+                if ($rootServer === null || !\SDKGenerator\Generator\Parsing\ServerUrl::same(rtrim($selected, '/'), rtrim($rootServer, '/'))) {
+                    $serverUrl = \SDKGenerator\Generator\Parsing\ServerUrl::isRelative($selected) ? $selected : rtrim($selected, '/');
                 }
             }
             $source .= $this->renderOperation($operation, $method, serverUrl: $serverUrl, servers: $servers);
@@ -231,7 +231,7 @@ PHP;
         $identifier = $signature['identifier'];
         $payload = $signature['payload'];
         $nativeBody = $operation->requestBody !== null && !in_array($operation->requestBody->mediaType,
-            [\Dmorenof\SdkGenerator\Parsing\FormSupport::MEDIA, \Dmorenof\SdkGenerator\Parsing\FormSupport::MULTIPART], true);
+            [\SDKGenerator\Generator\Parsing\FormSupport::MEDIA, \SDKGenerator\Generator\Parsing\FormSupport::MULTIPART], true);
         $arguments = [];
         $forward = [];
         if ($identifier !== null) {
@@ -282,14 +282,14 @@ PHP;
         $headerSerialization = [];
         $bodySerialization = [];
         $bodyParts = [];
-        if ($operation->requestBody?->mediaType === \Dmorenof\SdkGenerator\Parsing\FormSupport::MEDIA) {
-            $bodySerialization = \Dmorenof\SdkGenerator\Parsing\FormSupport::formats($operation->requestBody, $this->formModels);
+        if ($operation->requestBody?->mediaType === \SDKGenerator\Generator\Parsing\FormSupport::MEDIA) {
+            $bodySerialization = \SDKGenerator\Generator\Parsing\FormSupport::formats($operation->requestBody, $this->formModels);
             if ($bodySerialization === null) {
                 throw new InvalidArgumentException("Unsupported form body schema or encoding at $operation->operationId.");
             }
         }
-        if ($operation->requestBody?->mediaType === \Dmorenof\SdkGenerator\Parsing\FormSupport::MULTIPART) {
-            $bodyParts = \Dmorenof\SdkGenerator\Parsing\FormSupport::parts($operation->requestBody, $this->formModels);
+        if ($operation->requestBody?->mediaType === \SDKGenerator\Generator\Parsing\FormSupport::MULTIPART) {
+            $bodyParts = \SDKGenerator\Generator\Parsing\FormSupport::parts($operation->requestBody, $this->formModels);
             if ($bodyParts === null) {
                 throw new InvalidArgumentException("Unsupported multipart body schema or encoding at $operation->operationId.");
             }
@@ -313,7 +313,7 @@ PHP;
                 continue;
             }
             if ($objectType !== null) {
-                $format = \Dmorenof\SdkGenerator\Parsing\QueryObjectSupport::format($parameter->serialization, $parameter->location, $parameter, $this->formModels);
+                $format = \SDKGenerator\Generator\Parsing\QueryObjectSupport::format($parameter->serialization, $parameter->location, $parameter, $this->formModels);
                 if ($format === null) { throw new InvalidArgumentException("Unsupported object parameter at $operation->operationId.$parameter->wireName."); }
                 if ($parameter->location === 'query') {
                     $querySerialization[$parameter->wireName] = $format;
@@ -327,7 +327,7 @@ PHP;
             if ($parameter->location === 'query') {
                 $resolved = PhpParameterTypeResolver::resolve($parameter->schema, $operation->operationId . '.' . $parameter->wireName, true, $this->formModels);
                 if ($resolved['type'] === 'array') {
-                    $format = \Dmorenof\SdkGenerator\Parsing\QueryArraySupport::format($parameter->serialization);
+                    $format = \SDKGenerator\Generator\Parsing\QueryArraySupport::format($parameter->serialization);
                     if ($format === null || $parameter->content !== []) {
                         throw new InvalidArgumentException("Unsupported query array serialization at $operation->operationId.$parameter->wireName.");
                     }
@@ -342,10 +342,10 @@ PHP;
             );
             if ($resolved['type'] === 'array') {
                 if ($parameter->location === 'path') {
-                    $pathSerialization[$parameter->wireName] = \Dmorenof\SdkGenerator\Parsing\QueryArraySupport::format($parameter->serialization, 'path')
+                    $pathSerialization[$parameter->wireName] = \SDKGenerator\Generator\Parsing\QueryArraySupport::format($parameter->serialization, 'path')
                         ?? throw new InvalidArgumentException('Unsupported path list style.');
                 } else {
-                    $headerSerialization[$parameter->wireName] = \Dmorenof\SdkGenerator\Parsing\QueryArraySupport::format($parameter->serialization, 'header')
+                    $headerSerialization[$parameter->wireName] = \SDKGenerator\Generator\Parsing\QueryArraySupport::format($parameter->serialization, 'header')
                         ?? throw new InvalidArgumentException('Unsupported header list format.');
                 }
             }
@@ -353,7 +353,7 @@ PHP;
                 continue;
             }
             if ($resolved['type'] !== 'array') {
-                $pathFormat = \Dmorenof\SdkGenerator\Parsing\QueryArraySupport::pathFormat($parameter->serialization, 'scalar');
+                $pathFormat = \SDKGenerator\Generator\Parsing\QueryArraySupport::pathFormat($parameter->serialization, 'scalar');
                 if ($pathFormat !== null) {
                     $pathSerialization[$parameter->wireName] = $pathFormat;
                 }
@@ -383,7 +383,7 @@ PHP;
             'responseValidation' => $success['rules'] ?? [],
             'responseMediaType' => $success['mediaType'] ?? 'application/json',
             'responseEncoding' => $success['encoding'] ?? 'json',
-            'responseHeaders' => \Dmorenof\SdkGenerator\Parsing\ResponseHeaderSupport::forResponses($operation->responses),
+            'responseHeaders' => \SDKGenerator\Generator\Parsing\ResponseHeaderSupport::forResponses($operation->responses),
             'schemaNullable' => $success['schemaNullable'],
             'noContentAllowed' => $success['noContentAllowed'],
             'validation' => $validation,
@@ -395,14 +395,14 @@ PHP;
             'parameterContent' => $parameterContent,
             'pathSerialization' => $pathSerialization,
             'headerSerialization' => $headerSerialization,
-            'requestMediaType' => in_array($operation->requestBody?->mediaType, [\Dmorenof\SdkGenerator\Parsing\FormSupport::MEDIA, \Dmorenof\SdkGenerator\Parsing\FormSupport::MULTIPART], true)
+            'requestMediaType' => in_array($operation->requestBody?->mediaType, [\SDKGenerator\Generator\Parsing\FormSupport::MEDIA, \SDKGenerator\Generator\Parsing\FormSupport::MULTIPART], true)
                 ? $operation->requestBody->mediaType : 'application/json',
             'bodySerialization' => $bodySerialization,
             'bodyParts' => $bodyParts,
         ];
         if ($nativeBody) {
             $body = $operation->requestBody;
-            $schema = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($body->schema, $this->formModels);
+            $schema = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($body->schema, $this->formModels);
             $rules = $schema->validation;
             if ($schema->pattern !== null) { $rules['pattern'] = $schema->pattern; }
             if ($schema->enumValues !== []) { $rules['enum'] = $schema->enumValues; }
@@ -414,7 +414,7 @@ PHP;
             $nullable = $schema->nullable || $schema->kind === SchemaKind::Null || str_contains($bodyType, '|null') || $bodyType === 'mixed';
             $metadata['requestBody'] = ['type' => ltrim($bodyType, '?'), 'nullable' => $nullable, 'required' => $body->required, 'rules' => $rules];
             $metadata['requestMediaType'] = $body->mediaType;
-            if (\Dmorenof\SdkGenerator\Parsing\RawMediaSupport::rawMedia($body->mediaType)) {
+            if (\SDKGenerator\Generator\Parsing\RawMediaSupport::rawMedia($body->mediaType)) {
                 $binaryBody = $schema->format === 'binary';
                 $metadata['requestBody']['encoding'] = $binaryBody ? 'binary' : 'text';
                 if ($binaryBody) { $metadata['requestBody']['type'] = 'stream'; }

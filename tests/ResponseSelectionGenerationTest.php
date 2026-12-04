@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -43,7 +43,7 @@ final class ResponseSelectionGenerationTest extends TestCase {
                     return new \GuzzleHttp\Psr7\Response($this->status, ['X-Result' => 'preserved'], $this->body);
                 }
             };
-            $resource = \Example\SelectionSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://example.test', httpClient: $http))->resource(\Example\SelectionSdk\Resources\Responses::class);
+            $resource = \Example\SelectionSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://example.test', httpClient: $http))->resource(\Example\SelectionSdk\Resources\Responses::class);
             try {
                 $result = $resource->get(new \Example\SelectionSdk\GetParams\Responses((object) ['status' => $status]));
                 self::assertLessThan(400, $status);
@@ -52,7 +52,7 @@ final class ResponseSelectionGenerationTest extends TestCase {
                     self::assertSame(0, $result->getBody()->tell()); self::assertSame($body, (string) $result->getBody());
                 } elseif ($status === 204) { self::assertNull($result); }
                 else { self::assertInstanceOf($status === 200 ? \Example\SelectionSdk\DTOs\Exact::class : \Example\SelectionSdk\DTOs\Range::class, $result); }
-            } catch (\Dmorenof\SdkRuntime\ApiException $error) {
+            } catch (\SDKGenerator\Runtime\ApiException $error) {
                 self::assertSame($status, $error->getCode()); self::assertSame($body, $error->response->body);
                 if ($status === 400) { self::assertNull($error->error); self::assertNull($error->getPrevious()); }
                 else { self::assertInstanceOf($status === 404 ? \Example\SelectionSdk\DTOs\Problem::class : \Example\SelectionSdk\DTOs\Fallback::class, $error->error); }
@@ -65,10 +65,10 @@ final class ResponseSelectionGenerationTest extends TestCase {
                 public function __construct(private int $status) {}
                 public function sendRequest(\Psr\Http\Message\RequestInterface $request): \Psr\Http\Message\ResponseInterface { return new \GuzzleHttp\Psr7\Response($this->status, [], '{}'); }
             };
-            $resource = \Example\SelectionSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://example.test', httpClient: $http))->resource(\Example\SelectionSdk\Resources\Responses::class);
+            $resource = \Example\SelectionSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://example.test', httpClient: $http))->resource(\Example\SelectionSdk\Resources\Responses::class);
             // A body that lacks what the schema of its status requires is read as that schema's model, never as another status's.
             try { self::assertNotNull($resource->get(new \Example\SelectionSdk\GetParams\Responses((object) ['status' => $status]))); self::assertLessThan(400, $status); }
-            catch (\Dmorenof\SdkRuntime\ApiException $error) { self::assertGreaterThanOrEqual(400, $status); self::assertSame('{}', $error->response->body); }
+            catch (\SDKGenerator\Runtime\ApiException $error) { self::assertGreaterThanOrEqual(400, $status); self::assertSame('{}', $error->response->body); }
         }
     }
     public function testOtherErrorRangesAndInlineDefaultOnlySchemas(): void {

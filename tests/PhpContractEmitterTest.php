@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Contract\ApiContract;
-use Dmorenof\SdkGenerator\Generation\PhpContractEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Contract\ApiContract;
+use SDKGenerator\Generator\Generation\PhpContractEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -49,13 +49,13 @@ final class PhpContractEmitterTest extends TestCase
     {
         $files = $this->generated();
         $user = $files['src/DTOs/User.php'];
-        self::assertStringContainsString('extends \\Dmorenof\\SdkRuntime\\DTO', $user);
+        self::assertStringContainsString('extends \\SDKGenerator\\Runtime\\DTO', $user);
         self::assertStringContainsString(
-            'extends \\Dmorenof\\SdkRuntime\\DTO',
+            'extends \\SDKGenerator\\Runtime\\DTO',
             $files['src/DTOs/NewUser.php'],
         );
         self::assertStringContainsString(
-            'extends \\Dmorenof\\SdkRuntime\\DTO',
+            'extends \\SDKGenerator\\Runtime\\DTO',
             $files['src/DTOs/Profile.php'],
         );
         self::assertStringContainsString('public int $id;', $user);
@@ -64,7 +64,7 @@ final class PhpContractEmitterTest extends TestCase
         self::assertStringContainsString('public \\Example\\AccountsSdk\\DTOs\\Profile $profile;', $user);
         self::assertStringContainsString('public \\Example\\AccountsSdk\\Enums\\User\\RoleEnum $role;', $user);
         self::assertStringContainsString('public \\Example\\AccountsSdk\\Collections\\StringCollection $labels;', $user);
-        self::assertStringContainsString('extends \\Dmorenof\\SdkRuntime\\TypedArray', $files['src/Collections/StringCollection.php']);
+        self::assertStringContainsString('extends \\SDKGenerator\\Runtime\\TypedArray', $files['src/Collections/StringCollection.php']);
         self::assertStringNotContainsString('= null;', $user);
         self::assertStringContainsString("case Admin = 'admin';", $files['src/Enums/User/RoleEnum.php']);
         self::assertStringContainsString("case Viewer = 'viewer';", $files['src/Enums/User/RoleEnum.php']);
@@ -95,7 +95,7 @@ final class PhpContractEmitterTest extends TestCase
         $data = json_decode($this->generated()['composer.json'], true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('example/accounts-sdk', $data['name']);
         self::assertSame('^8.4', $data['require']['php']);
-        self::assertSame(\Dmorenof\SdkGenerator\Generation\PhpContractEmitter::RUNTIME_CONSTRAINT, $data['require']['sdk-generator/sdk-runtime']);
+        self::assertSame(\SDKGenerator\Generator\Generation\PhpContractEmitter::RUNTIME_CONSTRAINT, $data['require']['sdk-generator/sdk-runtime']);
         self::assertSame('src/', $data['autoload']['psr-4']['Example\\AccountsSdk\\']);
         self::assertArrayNotHasKey('version', $data);
     }
@@ -173,15 +173,15 @@ final class PhpContractEmitterTest extends TestCase
         $modified = (new SpecificationNormalizer())->fromJson(json_encode($raw, JSON_THROW_ON_ERROR));
         $files = (new PhpContractEmitter('Example\\BothRoles', 'example/both-roles'))->emit($modified);
         self::assertStringContainsString(
-            'final class User extends \\Dmorenof\\SdkRuntime\\DTO',
+            'final class User extends \\SDKGenerator\\Runtime\\DTO',
             $files['src/DTOs/User.php'],
         );
         self::assertStringNotContainsString(
-            'extends \\Dmorenof\\SdkRuntime\\Response',
+            'extends \\SDKGenerator\\Runtime\\Response',
             $files['src/DTOs/User.php'],
         );
         self::assertStringNotContainsString(
-            'extends \\Dmorenof\\SdkRuntime\\Request',
+            'extends \\SDKGenerator\\Runtime\\Request',
             $files['src/DTOs/User.php'],
         );
     }

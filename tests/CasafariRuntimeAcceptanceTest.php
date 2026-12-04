@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -83,8 +83,8 @@ final class CasafariRuntimeAcceptanceTest extends TestCase
             new Response(401, ['Content-Type' => 'application/problem+json'], '{"detail":"Mock response"}'),
         ]));
         $stack->push(Middleware::history($history));
-        $client = \CasafariRuntimeSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://root.invalid', new Client(['handler' => $stack]),
-            securityCredentials: new \Dmorenof\SdkRuntime\Security\SecurityCredentials(['PlatformApiKey' => 'routing-test-token'])));
+        $client = \CasafariRuntimeSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://root.invalid', new Client(['handler' => $stack]),
+            securityCredentials: new \SDKGenerator\Runtime\Security\SecurityCredentials(['PlatformApiKey' => 'routing-test-token'])));
         $resource = $client->resource('CasafariRuntimeSdk\\Resources\\' . $route);
         $parameters = (new \ReflectionMethod($resource, $method))->getParameters();
         $arguments = [];
@@ -97,7 +97,7 @@ final class CasafariRuntimeAcceptanceTest extends TestCase
         try {
             $resource->{$method}(...$arguments);
             self::fail('The mock 401 response should produce an API exception.');
-        } catch (\Dmorenof\SdkRuntime\ApiException $exception) {
+        } catch (\SDKGenerator\Runtime\ApiException $exception) {
             self::assertSame(401, $exception->response->status);
         }
         self::assertCount(1, $history);
@@ -128,10 +128,10 @@ final class CasafariRuntimeAcceptanceTest extends TestCase
         $stack = HandlerStack::create($responses);
         $stack->push(Middleware::history($history));
         $http = new Client(['handler' => $stack]);
-        $credentials = new \Dmorenof\SdkRuntime\Security\SecurityCredentials([
+        $credentials = new \SDKGenerator\Runtime\Security\SecurityCredentials([
             'HTTPBearer' => 'runtime-test-token',
         ]);
-        $client = \CasafariRuntimeSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make(
+        $client = \CasafariRuntimeSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make(
             'https://api.casafari.test',
             $http,
             [],
@@ -141,7 +141,7 @@ final class CasafariRuntimeAcceptanceTest extends TestCase
 
         $feeds = $client->resource($feedsResource)->get(new \CasafariRuntimeSdk\GetParams\Api\V1\ListingAlerts\Feeds((object) ['filter' => true, 'only_self' => false]));
 
-        self::assertInstanceOf(\Dmorenof\SdkRuntime\TypedArray::class, $feeds);
+        self::assertInstanceOf(\SDKGenerator\Runtime\TypedArray::class, $feeds);
         self::assertCount(1, $feeds);
         self::assertInstanceOf(\CasafariRuntimeSdk\DTOs\Api\AlertsFeedV1::class, $feeds[0]);
         self::assertSame(43, $feeds[0]->id);
@@ -182,9 +182,9 @@ final class CasafariRuntimeAcceptanceTest extends TestCase
         try {
             $client->resource($feedsResource)->get(new \CasafariRuntimeSdk\GetParams\Api\V1\ListingAlerts\Feeds((object) ['filter' => false]));
             self::fail('The generated client did not throw for HTTP 401.');
-        } catch (\Dmorenof\SdkRuntime\ApiException $exception) {
+        } catch (\SDKGenerator\Runtime\ApiException $exception) {
             self::assertSame(401, $exception->getCode());
-            self::assertInstanceOf(\Dmorenof\SdkRuntime\DTO::class, $exception->error);
+            self::assertInstanceOf(\SDKGenerator\Runtime\DTO::class, $exception->error);
             self::assertSame('Authentication required', $exception->error->detail);
             self::assertSame('{"detail":"Authentication required"}', $exception->response->body);
         }
@@ -194,7 +194,7 @@ final class CasafariRuntimeAcceptanceTest extends TestCase
         $unauthenticatedHistory = [];
         $unauthenticatedStack = HandlerStack::create(new MockHandler());
         $unauthenticatedStack->push(Middleware::history($unauthenticatedHistory));
-        $client = \CasafariRuntimeSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make(
+        $client = \CasafariRuntimeSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make(
             'https://api.casafari.test',
             new Client(['handler' => $unauthenticatedStack]),
         ));

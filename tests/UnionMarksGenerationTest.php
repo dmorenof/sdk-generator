@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 /** How a union recognizes its branch without embedded schemas: marks, a tag nobody declared, and what an ambiguous oneOf builds. */
@@ -67,7 +67,7 @@ final class UnionMarksGenerationTest extends TestCase
 
     public function testATombstoneAndTheLiveObjectAreToldApartByTheirMarks(): void
     {
-        $read = static fn (string $json) => \Dmorenof\SdkRuntime\DTO::readingResponse(
+        $read = static fn (string $json) => \SDKGenerator\Runtime\DTO::readingResponse(
             static fn () => new \Example\MarksSdk\DTOs\Charge(json_decode($json, false, 512, JSON_THROW_ON_ERROR)),
         );
         self::assertSame(['cus_1'], $read('{"id":"ch","customer":"cus_1"}')->customer->matchedVariants());
@@ -101,7 +101,7 @@ final class UnionMarksGenerationTest extends TestCase
 
     public function testTheValuesOfAMemberTellBranchesOfTheSameShapeApart(): void
     {
-        $read = static fn (string $json) => \Dmorenof\SdkRuntime\DTO::readingResponse(
+        $read = static fn (string $json) => \SDKGenerator\Runtime\DTO::readingResponse(
             static fn () => \Example\MarksSdk\DTOs\OneOfHook::fromValue(json_decode($json, false, 512, JSON_THROW_ON_ERROR)),
         );
         self::assertInstanceOf(\Example\MarksSdk\DTOs\EmailHook::class, $read('{"events":["OPEN","DELIVERY"]}')->matchedVariants()[0]);
@@ -117,7 +117,7 @@ final class UnionMarksGenerationTest extends TestCase
         $warning = array_values(array_filter(self::$warnings, static fn (array $w): bool => str_contains($w['where'], 'ErrorChoice')));
         self::assertCount(1, $warning);
         self::assertStringContainsString('narrowest', $warning[0]['message']);
-        $read = static fn (object $value) => \Dmorenof\SdkRuntime\DTO::readingResponse(static fn () => \Example\MarksSdk\DTOs\OneOfErrorChoice::fromValue($value));
+        $read = static fn (object $value) => \SDKGenerator\Runtime\DTO::readingResponse(static fn () => \Example\MarksSdk\DTOs\OneOfErrorChoice::fromValue($value));
         self::assertInstanceOf(\Example\MarksSdk\DTOs\PlatformError::class, $read((object) ['requestError' => (object) []])->matchedVariants()[0]);
         self::assertInstanceOf(\Example\MarksSdk\DTOs\CamaraError::class, $read((object) ['status' => 403, 'code' => 'DENIED'])->matchedVariants()[0]);
         // Nothing in the value says which: neither the contract nor the answer tell, and the SDK does not guess.

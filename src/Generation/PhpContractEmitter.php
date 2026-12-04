@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Generation;
+namespace SDKGenerator\Generator\Generation;
 
-use Dmorenof\SdkGenerator\Contract\ApiContract;
-use Dmorenof\SdkGenerator\Contract\ModelDefinition;
-use Dmorenof\SdkGenerator\Contract\OperationDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaDefinition;
-use Dmorenof\SdkGenerator\Contract\SchemaKind;
+use SDKGenerator\Generator\Contract\ApiContract;
+use SDKGenerator\Generator\Contract\ModelDefinition;
+use SDKGenerator\Generator\Contract\OperationDefinition;
+use SDKGenerator\Generator\Contract\SchemaDefinition;
+use SDKGenerator\Generator\Contract\SchemaKind;
 use InvalidArgumentException;
 
 /**
@@ -20,8 +20,8 @@ use InvalidArgumentException;
 final class PhpContractEmitter
 {
     /** Namespace of the shared runtime that generated SDKs build on. */
-    public const RUNTIME_NAMESPACE = 'Dmorenof\\SdkRuntime';
-    public const RUNTIME_CONSTRAINT = '^1.16.0';
+    public const RUNTIME_NAMESPACE = 'SDKGenerator\\Runtime';
+    public const RUNTIME_CONSTRAINT = '^2.0.0';
     private ?PhpModelNameResolver $modelNames = null;
     /** @var array<string, ModelDefinition> */
     private array $modelDefinitions = [];
@@ -50,7 +50,7 @@ final class PhpContractEmitter
     /** @var array<string, list<string>> Class name of a union => the unions (by full name) that used it for naming their branches, in order. */
     private array $branchHintOwners = [];
     /** Whether the contract was read in repair mode (what cannot be honored, a discriminator, is left out instead of refused) and what the emitter left out or chose then. */
-    private \Dmorenof\SdkGenerator\Parsing\RepairPolicy $policy;
+    private \SDKGenerator\Generator\Parsing\RepairPolicy $policy;
 
     /**
      * What the last emission repaired (only for a contract read in repair mode): each thing it could not honor and what it did.
@@ -113,7 +113,7 @@ final class PhpContractEmitter
         private readonly string $packageName = 'example/generated-sdk',
         private readonly bool $unionSchemas = false,
     ) {
-        $this->policy = new \Dmorenof\SdkGenerator\Parsing\RepairPolicy(false);
+        $this->policy = new \SDKGenerator\Generator\Parsing\RepairPolicy(false);
         foreach (explode('\\', $this->namespace) as $component) {
             $this->checkName($component, 'namespace segment');
         }
@@ -126,7 +126,7 @@ final class PhpContractEmitter
     public function emit(ApiContract $contract): array
     {
         $files = [];
-        $this->policy = new \Dmorenof\SdkGenerator\Parsing\RepairPolicy(($contract->annotations['x-sdk-repair'] ?? false) === true);
+        $this->policy = new \SDKGenerator\Generator\Parsing\RepairPolicy(($contract->annotations['x-sdk-repair'] ?? false) === true);
         $contract = $this->withSameShapeUnionsAsModels($contract);
         $this->emittedContract = $contract;
         $roles = self::modelRolesFor($contract);
@@ -150,12 +150,12 @@ final class PhpContractEmitter
         $this->countErrorShapes($contract);
         $this->multipartSchemas = [];
         foreach ($contract->operations as $operation) {
-            if ($operation->requestBody?->mediaType !== \Dmorenof\SdkGenerator\Parsing\FormSupport::MULTIPART) {
+            if ($operation->requestBody?->mediaType !== \SDKGenerator\Generator\Parsing\FormSupport::MULTIPART) {
                 continue;
             }
             $bodySchema = $operation->requestBody->schema;
             if ($bodySchema->kind === SchemaKind::Reference) {
-                $bodySchema = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($bodySchema, $contract->models);
+                $bodySchema = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($bodySchema, $contract->models);
             }
             $this->multipartSchemas[spl_object_id($bodySchema)] = true;
         }
@@ -174,7 +174,7 @@ final class PhpContractEmitter
                 throw new InvalidArgumentException("Duplicate PHP model name: $model->name");
             }
             $names[$key] = true;
-            $resolvedModel = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($model->schema, $contract->models);
+            $resolvedModel = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($model->schema, $contract->models);
             if ($resolvedModel->enumValues === [] && (in_array($resolvedModel->kind, [SchemaKind::String, SchemaKind::Integer, SchemaKind::Number, SchemaKind::Boolean, SchemaKind::Null, SchemaKind::Mixed, SchemaKind::Array], true)
                 || ($resolvedModel->kind === SchemaKind::AnyOf && array_key_exists('schema', $resolvedModel->validation)))) { continue; }
             if ($model->schema->kind === SchemaKind::AnyOf || $model->schema->kind === SchemaKind::OneOf) {
@@ -341,7 +341,7 @@ final class PhpContractEmitter
             $nullableBranch = self::nullableCompositionBranch($originalSchema);
             $propertySchema = $nullableBranch ?? $originalSchema;
             $fileList = $propertySchema->kind === SchemaKind::Array
-                && \Dmorenof\SdkGenerator\Parsing\FormSupport::fileItem($propertySchema, array_values($this->modelDefinitions)) !== null
+                && \SDKGenerator\Generator\Parsing\FormSupport::fileItem($propertySchema, array_values($this->modelDefinitions)) !== null
                 && (isset($this->multipartSchemas[spl_object_id($schema)]) || $this->inheritsMultipartFileList($parent, $property->wireName));
             if (!isset($inherited[$property->wireName])) {
                 $type = $fileList ? 'array' : $this->typeFor(
@@ -504,7 +504,7 @@ final class PhpContractEmitter
         } elseif (($itemClass = $this->plainModelItemClass($schema)) !== null && $name !== 'array') {
             // A list of plain models: every item is an object, and a model is built from each.
             $accepted = 'is_array($value) && array_is_list($value) && array_all($value, static fn (mixed $item): bool => $item instanceof \\stdClass)';
-            $converted = 'new ' . $name . '(\\Dmorenof\\SdkRuntime\\Hydrator::models($value, ' . $itemClass . '::class))';
+            $converted = 'new ' . $name . '(\\SDKGenerator\\Runtime\\Hydrator::models($value, ' . $itemClass . '::class))';
         } elseif ($this->isPlainModel($schema)) {
             $accepted = '$value instanceof \\stdClass';
             $converted = 'new ' . $name . '($value)';
@@ -555,7 +555,7 @@ final class PhpContractEmitter
     private function enumBacking(SchemaDefinition $schema): ?string
     {
         $resolved = $schema->kind === SchemaKind::Reference
-            ? \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions))
+            ? \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions))
             : $schema;
         if ($resolved->enumValues === []) {
             return null;
@@ -573,7 +573,7 @@ final class PhpContractEmitter
         if ($schema->kind !== SchemaKind::Reference) {
             return false;
         }
-        $resolved = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
+        $resolved = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
         return $resolved->kind === SchemaKind::Object
             && $resolved->discriminator === null
             && $resolved->enumValues === []
@@ -590,7 +590,7 @@ final class PhpContractEmitter
             if (isset($this->multipartSchemas[spl_object_id($schema)])) {
                 foreach ($schema->properties as $property) {
                     if ($property->wireName === $wireName && $property->schema->kind === SchemaKind::Array
-                        && \Dmorenof\SdkGenerator\Parsing\FormSupport::fileItem($property->schema, array_values($this->modelDefinitions)) !== null) {
+                        && \SDKGenerator\Generator\Parsing\FormSupport::fileItem($property->schema, array_values($this->modelDefinitions)) !== null) {
                         return true;
                     }
                 }
@@ -603,7 +603,7 @@ final class PhpContractEmitter
     private function effectiveSchema(SchemaDefinition $schema): SchemaDefinition
     {
         if ($schema->kind !== SchemaKind::Reference) { return $schema; }
-        $resolved = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
+        $resolved = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
         if ($resolved->enumValues === [] && (in_array($resolved->kind, [SchemaKind::String, SchemaKind::Integer, SchemaKind::Number, SchemaKind::Boolean, SchemaKind::Null, SchemaKind::Mixed, SchemaKind::Array], true)
             || ($resolved->kind === SchemaKind::AnyOf && array_key_exists('schema', $resolved->validation)))) { return $resolved; }
         return $schema;
@@ -808,7 +808,7 @@ final class PhpContractEmitter
             $values = [];
             foreach ($schema->branches as $branch) {
                 if ($branch->kind === SchemaKind::Reference) {
-                    $branch = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($branch, array_values($this->modelDefinitions));
+                    $branch = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($branch, array_values($this->modelDefinitions));
                 }
                 if ($branch->enumValues === [] || $branch->nullable
                     || $branch->validation !== [] || $branch->pattern !== null
@@ -948,7 +948,7 @@ final class PhpContractEmitter
         $nullable = $schema->nullable;
         if ($schema->kind === SchemaKind::Reference) {
             try {
-                $schema = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
+                $schema = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
             } catch (InvalidArgumentException) {
                 return [];
             }
@@ -1061,7 +1061,7 @@ final class PhpContractEmitter
     private function memberValues(SchemaDefinition $schema): ?array
     {
         try {
-            $schema = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
+            $schema = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
         } catch (InvalidArgumentException) {
             return null;
         }
@@ -1136,7 +1136,7 @@ final class PhpContractEmitter
         foreach (array_keys($overlapping) as $index) {
             $branch = $schema->branches[$index];
             $names[] = $branch->kind === SchemaKind::Reference
-                ? (\Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($branch, array_values($this->modelDefinitions)) ?? '#' . ($index + 1))
+                ? (\SDKGenerator\Generator\Parsing\SchemaReferences::name($branch, array_values($this->modelDefinitions)) ?? '#' . ($index + 1))
                 : '#' . ($index + 1);
         }
         $shared = $this->sharedAncestor($names);
@@ -1222,7 +1222,7 @@ final class PhpContractEmitter
             $schema = $this->modelDefinitions[$current]->schema;
             foreach ($schema->kind === SchemaKind::AllOf ? $schema->branches : [] as $branch) {
                 if ($branch->kind === SchemaKind::Reference) {
-                    $parent = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($branch, array_values($this->modelDefinitions));
+                    $parent = \SDKGenerator\Generator\Parsing\SchemaReferences::name($branch, array_values($this->modelDefinitions));
                     if ($parent !== null) {
                         $queue[] = $parent;
                     }
@@ -1283,7 +1283,7 @@ final class PhpContractEmitter
     private function singleModel(SchemaDefinition $schema): bool
     {
         $names = array_unique(array_map(fn (SchemaDefinition $b): ?string => $b->kind === SchemaKind::Reference
-            ? \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($b, array_values($this->modelDefinitions)) : null, $schema->branches));
+            ? \SDKGenerator\Generator\Parsing\SchemaReferences::name($b, array_values($this->modelDefinitions)) : null, $schema->branches));
         return count($names) === 1 && $names[0] !== null;
     }
 
@@ -1297,7 +1297,7 @@ final class PhpContractEmitter
         $key = null;
         foreach ($schema->branches as $branch) {
             try {
-                $resolved = $this->expandAllOf(\Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($branch, array_values($this->modelDefinitions)), 'union branch');
+                $resolved = $this->expandAllOf(\SDKGenerator\Generator\Parsing\SchemaReferences::resolve($branch, array_values($this->modelDefinitions)), 'union branch');
             } catch (InvalidArgumentException) {
                 return null;
             }
@@ -1328,7 +1328,7 @@ final class PhpContractEmitter
                 $vars[$name] = get_object_vars($value);
             } elseif (is_array($value)) {
                 $vars[$name] = array_map(static fn (mixed $item): mixed => $item instanceof SchemaDefinition ? self::shapeOf($item)
-                    : ($item instanceof \Dmorenof\SdkGenerator\Contract\PropertyDefinition
+                    : ($item instanceof \SDKGenerator\Generator\Contract\PropertyDefinition
                         ? [$item->wireName, $item->required, self::shapeOf($item->schema)] : $item), $value);
             }
         }
@@ -1411,7 +1411,7 @@ final class PhpContractEmitter
                 if ($branch->kind !== SchemaKind::Reference) {
                     throw new InvalidArgumentException("Discriminator requires named reference branches at $where.");
                 }
-                $targetSchema = $this->expandAllOf(\Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($branch, array_values($this->modelDefinitions)), $where);
+                $targetSchema = $this->expandAllOf(\SDKGenerator\Generator\Parsing\SchemaReferences::resolve($branch, array_values($this->modelDefinitions)), $where);
                 $tagProperty = null;
                 foreach ($targetSchema->properties as $property) {
                     if ($property->wireName === $discriminator->propertyName) {
@@ -1420,7 +1420,7 @@ final class PhpContractEmitter
                 }
                 // The tag is a string, whether written as one or as a reference to a string enum (an enum of one value fixes it).
                 $tagKind = $tagProperty === null ? null
-                    : \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($tagProperty, array_values($this->modelDefinitions))->kind;
+                    : \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($tagProperty, array_values($this->modelDefinitions))->kind;
                 if ($targetSchema->kind !== SchemaKind::Object || $tagKind !== SchemaKind::String) {
                     throw new InvalidArgumentException("Discriminator branches must declare a string tag property at $where.");
                 }
@@ -1445,7 +1445,7 @@ final class PhpContractEmitter
             }
             // The tag may be a reference to a string enum (`type: {$ref: ActionType}`), which is a string tag.
             $tagKind = isset($properties[$discriminator->propertyName])
-                ? \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($properties[$discriminator->propertyName], array_values($this->modelDefinitions))->kind
+                ? \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($properties[$discriminator->propertyName], array_values($this->modelDefinitions))->kind
                 : null;
             if ($tagKind !== SchemaKind::String) {
                 throw new InvalidArgumentException("Discriminator property must be a declared string at $where.");
@@ -1476,7 +1476,7 @@ final class PhpContractEmitter
                 if ($model->schema->discriminator !== null
                     && in_array($model->schema->kind, [SchemaKind::OneOf, SchemaKind::AnyOf], true)) {
                     foreach ($model->schema->branches as $branch) {
-                        if ($branch->kind === SchemaKind::Reference && \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($branch, array_values($this->modelDefinitions)) === $name) {
+                        if ($branch->kind === SchemaKind::Reference && \SDKGenerator\Generator\Parsing\SchemaReferences::name($branch, array_values($this->modelDefinitions)) === $name) {
                             return true;
                         }
                     }
@@ -1525,8 +1525,8 @@ final class PhpContractEmitter
         // in the base, `PlainVoiceActionDetails` in the extension) is the narrower model, as with lists above.
         if ($left->kind === SchemaKind::Reference && $right->kind === SchemaKind::Reference && $left->nullable === $right->nullable) {
             $known = array_values($this->modelDefinitions);
-            $base = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($left, $known);
-            $narrow = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($right, $known);
+            $base = \SDKGenerator\Generator\Parsing\SchemaReferences::name($left, $known);
+            $narrow = \SDKGenerator\Generator\Parsing\SchemaReferences::name($right, $known);
             if ($base !== null && $narrow !== null) {
                 if ($this->extendsModel($narrow, $base)) { $this->flattened[$where] = true; return $right; }
                 if ($this->extendsModel($base, $narrow)) { $this->flattened[$where] = true; return $left; }
@@ -1536,8 +1536,8 @@ final class PhpContractEmitter
         // width) and the other the same scalar with limits or a model of that type, the limited one is the intersection.
         $models = array_values($this->modelDefinitions);
         try {
-            $l = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($left, $models);
-            $r = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($right, $models);
+            $l = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($left, $models);
+            $r = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($right, $models);
         } catch (InvalidArgumentException) {
             $l = $r = null;
         }
@@ -1563,7 +1563,7 @@ final class PhpContractEmitter
                     throw new InvalidArgumentException("Conflicting allOf property '$name.$property->wireName' at $where");
                 }
                 $merged[$property->wireName] = $known === null ? $property
-                    : new \Dmorenof\SdkGenerator\Contract\PropertyDefinition($property->wireName, $property->schema, $known->required || $property->required);
+                    : new \SDKGenerator\Generator\Contract\PropertyDefinition($property->wireName, $property->schema, $known->required || $property->required);
             }
             $this->flattened[$where] = true;
             return new SchemaDefinition(...array_replace(get_object_vars($left), ['properties' => array_values($merged)]));
@@ -1603,8 +1603,8 @@ final class PhpContractEmitter
         $b = get_object_vars($right);
         unset($a['items'], $b['items']);
         $models = array_values($this->modelDefinitions);
-        $base = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($left->items, $models);
-        $narrow = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($right->items, $models);
+        $base = \SDKGenerator\Generator\Parsing\SchemaReferences::name($left->items, $models);
+        $narrow = \SDKGenerator\Generator\Parsing\SchemaReferences::name($right->items, $models);
         return $a == $b && $base !== null && $narrow !== null && $this->extendsModel($narrow, $base);
     }
 
@@ -1626,7 +1626,7 @@ final class PhpContractEmitter
             return null;
         }
         $models = array_values($this->modelDefinitions);
-        $name = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($base, $models);
+        $name = \SDKGenerator\Generator\Parsing\SchemaReferences::name($base, $models);
         if ($name === null) {
             return null;
         }
@@ -1636,7 +1636,7 @@ final class PhpContractEmitter
         }
         if ($items->kind === SchemaKind::AllOf) {
             foreach ($items->branches as $branch) {
-                $parent = $branch->kind === SchemaKind::Reference ? \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($branch, $models) : null;
+                $parent = $branch->kind === SchemaKind::Reference ? \SDKGenerator\Generator\Parsing\SchemaReferences::name($branch, $models) : null;
                 if ($parent !== null && ($parent === $name || $this->extendsModel($parent, $name))) {
                     return $items;
                 }
@@ -1652,7 +1652,7 @@ final class PhpContractEmitter
             return false;
         }
         try {
-            $target = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
+            $target = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($schema, array_values($this->modelDefinitions));
         } catch (InvalidArgumentException) {
             return false;
         }
@@ -1679,7 +1679,7 @@ final class PhpContractEmitter
             if ($branch->kind !== SchemaKind::Reference) {
                 continue;
             }
-            $parent = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($branch, $models);
+            $parent = \SDKGenerator\Generator\Parsing\SchemaReferences::name($branch, $models);
             if ($parent === $ancestor || ($parent !== null && $this->extendsModel($parent, $ancestor, $depth + 1))) {
                 return true;
             }
@@ -1709,7 +1709,7 @@ final class PhpContractEmitter
                 return null;
             }
         }
-        $parent = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::name($references[0], array_values($this->modelDefinitions));
+        $parent = \SDKGenerator\Generator\Parsing\SchemaReferences::name($references[0], array_values($this->modelDefinitions));
         if ($parent === null) {
             return null;
         }
@@ -1735,7 +1735,7 @@ final class PhpContractEmitter
                     throw new InvalidArgumentException("Invalid or cyclic allOf reference at $where.allOf.$index");
                 }
                 $seen[$reference] = true;
-                $branch = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($branch, array_values($this->modelDefinitions));
+                $branch = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($branch, array_values($this->modelDefinitions));
             }
             if ($branch->kind === SchemaKind::AllOf) {
                 $branch = $this->expandAllOf($branch, "$where.allOf.$index", $seen);
@@ -1752,7 +1752,7 @@ final class PhpContractEmitter
             }
             foreach ($branch->validation as $rule => $limit) {
                 if ($rule === 'jsonSchema' && isset($validation[$rule])) {
-                    $validation[$rule] = \Dmorenof\SdkGenerator\Parsing\DeclarativeSchemaRules::conjoin($validation[$rule], $limit);
+                    $validation[$rule] = \SDKGenerator\Generator\Parsing\DeclarativeSchemaRules::conjoin($validation[$rule], $limit);
                     continue;
                 }
                 $validation[$rule] = isset($validation[$rule]) ? ($rule === 'minProperties' ? max($validation[$rule], $limit) : min($validation[$rule], $limit)) : $limit;
@@ -1760,7 +1760,7 @@ final class PhpContractEmitter
             foreach ($branch->properties as $property) {
                 if (isset($properties[$property->wireName])
                     && $properties[$property->wireName]->schema != $property->schema) {
-                    $property = new \Dmorenof\SdkGenerator\Contract\PropertyDefinition(
+                    $property = new \SDKGenerator\Generator\Contract\PropertyDefinition(
                         $property->wireName,
                         $this->refineProperty($properties[$property->wireName]->schema, $property->schema, $where, $property->wireName),
                         $property->required,
@@ -1775,7 +1775,7 @@ final class PhpContractEmitter
         $closed = false;
         foreach ($schema->branches as $branch) {
             if ($branch->kind === SchemaKind::Reference) {
-                $branch = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($branch, array_values($this->modelDefinitions));
+                $branch = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($branch, array_values($this->modelDefinitions));
             }
             if ($branch->kind === SchemaKind::AllOf) {
                 $branch = $this->expandAllOf($branch, $where);
@@ -1790,7 +1790,7 @@ final class PhpContractEmitter
         }
         foreach ($properties as $name => $property) {
             if ($property->required !== isset($required[$name])) {
-                $properties[$name] = new \Dmorenof\SdkGenerator\Contract\PropertyDefinition(
+                $properties[$name] = new \SDKGenerator\Generator\Contract\PropertyDefinition(
                     $property->wireName,
                     $property->schema,
                     isset($required[$name]),
@@ -1884,7 +1884,7 @@ final class PhpContractEmitter
         $cases = [];
         $seen = [];
         foreach ($schema->enumValues as $value) {
-            try { \Dmorenof\SdkRuntime\Constraints::validate($value, $schema->validation, $name); }
+            try { \SDKGenerator\Runtime\Constraints::validate($value, $schema->validation, $name); }
             catch (\UnexpectedValueException) { continue; }
             if (($backing === 'string' && !is_string($value))
                 || ($backing === 'int' && !is_int($value))) {
@@ -1924,8 +1924,8 @@ final class PhpContractEmitter
         $methods = [];
         $seen = [];
         foreach ($contract->operations as $operation) {
-            if (in_array($operation->requestBody?->mediaType, [\Dmorenof\SdkGenerator\Parsing\FormSupport::MEDIA, \Dmorenof\SdkGenerator\Parsing\FormSupport::MULTIPART], true)
-                && \Dmorenof\SdkGenerator\Parsing\FormSupport::formats($operation->requestBody, $contract->models) === null) {
+            if (in_array($operation->requestBody?->mediaType, [\SDKGenerator\Generator\Parsing\FormSupport::MEDIA, \SDKGenerator\Generator\Parsing\FormSupport::MULTIPART], true)
+                && \SDKGenerator\Generator\Parsing\FormSupport::formats($operation->requestBody, $contract->models) === null) {
                 throw new InvalidArgumentException("Unsupported form body schema or encoding at $operation->operationId.");
             }
             preg_match_all('/\{([^{}]+)\}/', $operation->path, $matches);
@@ -1945,10 +1945,10 @@ final class PhpContractEmitter
                     throw new InvalidArgumentException('allowEmptyValue applies only to query parameters.');
                 }
                 if ($parameter->content !== []) {
-                    if (!\Dmorenof\SdkGenerator\Parsing\ParameterContentSupport::supported($parameter, $contract->models)) {
+                    if (!\SDKGenerator\Generator\Parsing\ParameterContentSupport::supported($parameter, $contract->models)) {
                         throw new InvalidArgumentException('Unsupported parameter content schema or media type.');
                     }
-                    if (in_array(\Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($parameter->schema, $contract->models)->kind, [SchemaKind::Object, SchemaKind::Array, SchemaKind::AllOf], true)) {
+                    if (in_array(\SDKGenerator\Generator\Parsing\SchemaReferences::resolve($parameter->schema, $contract->models)->kind, [SchemaKind::Object, SchemaKind::Array, SchemaKind::AllOf], true)) {
                         $segments = PhpRouteNameResolver::resolve($contract)['parameterSegments'][$operation->operationId];
                         $hint = implode('.', [...$segments, ucfirst(strtolower($operation->method)), ucfirst($parameter->location), ucfirst($parameter->wireName)]);
                         $this->operationParameterTypes[$operation->operationId][$parameter->location][$parameter->wireName] = $this->typeFor($parameter->schema, $hint, $files);
@@ -1964,14 +1964,14 @@ final class PhpContractEmitter
                         throw new InvalidArgumentException('Only non-null scalar form cookie schemas are supported.');
                     }
                 }
-                $object = \Dmorenof\SdkGenerator\Parsing\QueryObjectSupport::supported($parameter, $contract->models);
+                $object = \SDKGenerator\Generator\Parsing\QueryObjectSupport::supported($parameter, $contract->models);
                 if (!$object && in_array($parameter->location, ['path', 'header'], true)) {
                     $resolved = PhpParameterTypeResolver::resolve($parameter->schema, $operation->operationId . '.' . $parameter->wireName, true, $contract->models);
                     if ($parameter->location === 'path' && $resolved['nullable']) {
                         throw new InvalidArgumentException("Path parameters must be nonnullable at $operation->operationId.");
                     }
                     if ($resolved['type'] === 'array' && ($resolved['nullable'] || $parameter->content !== []
-                        || \Dmorenof\SdkGenerator\Parsing\QueryArraySupport::format($parameter->serialization, $parameter->location) === null)) {
+                        || \SDKGenerator\Generator\Parsing\QueryArraySupport::format($parameter->serialization, $parameter->location) === null)) {
                         throw new InvalidArgumentException("Unsupported simple list at $operation->operationId.$parameter->wireName.");
                     }
                 }
@@ -1981,7 +1981,7 @@ final class PhpContractEmitter
                     $this->operationParameterTypes[$operation->operationId][$parameter->location][$parameter->wireName] = $this->typeFor($parameter->schema, $hint, $files);
                 } else {
                     // A scalar parameter with a list of allowed values is an enum, like a model field; the runtime sends its backing value.
-                    $base = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($parameter->schema, $contract->models);
+                    $base = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($parameter->schema, $contract->models);
                     if (in_array($base->kind, [SchemaKind::String, SchemaKind::Integer], true) && $base->enumValues !== []) {
                         $segments = PhpRouteNameResolver::resolve($contract)['parameterSegments'][$operation->operationId];
                         $hint = implode('.', [...$segments, ucfirst(strtolower($operation->method)), ucfirst($parameter->location), ucfirst($parameter->wireName)]);
@@ -2044,7 +2044,7 @@ final class PhpContractEmitter
                     continue;
                 }
                 $schema = $this->effectiveSchema($response->schema);
-                $resolved = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($response->schema, $contract->models);
+                $resolved = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($response->schema, $contract->models);
                 $hint = $this->operationResponseHint($operation, $response->status);
                 if ($this->binaryResponse($response)) {
                     $type = 'string';
@@ -2062,7 +2062,7 @@ final class PhpContractEmitter
                 $entry = ['type' => $type, 'schemaNullable' => $resolved->nullable];
                 if ($rules !== []) { $entry['rules'] = $rules; }
                 if ($response->mediaType !== null && $response->mediaType !== 'application/json') { $entry['mediaType'] = $response->mediaType; }
-                if ($response->mediaType !== null && \Dmorenof\SdkGenerator\Parsing\RawMediaSupport::rawMedia($response->mediaType)) { $entry['encoding'] = $this->binaryResponse($response) ? 'binary' : 'text'; }
+                if ($response->mediaType !== null && \SDKGenerator\Generator\Parsing\RawMediaSupport::rawMedia($response->mediaType)) { $entry['encoding'] = $this->binaryResponse($response) ? 'binary' : 'text'; }
                 $this->operationErrorResponses[$operation->operationId][$response->status] = $entry;
             }
             $returnDoc = ltrim($return, '?') === 'array' ? '    /** @return list<mixed>' . (str_starts_with($return, '?') ? '|null' : '') . " */\n" : '';
@@ -2082,15 +2082,15 @@ final class PhpContractEmitter
         if ($body === null) {
             throw new InvalidArgumentException("Request body is absent at $operation->operationId");
         }
-        if (\Dmorenof\SdkGenerator\Parsing\RawMediaSupport::rawMedia($body->mediaType)) {
-            $rawSchema = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($body->schema, array_values($this->modelDefinitions));
+        if (\SDKGenerator\Generator\Parsing\RawMediaSupport::rawMedia($body->mediaType)) {
+            $rawSchema = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($body->schema, array_values($this->modelDefinitions));
             return $rawSchema->format === 'binary' ? 'string|\\Psr\\Http\\Message\\StreamInterface' : 'string';
         }
-        if (!in_array($body->mediaType, [\Dmorenof\SdkGenerator\Parsing\FormSupport::MEDIA, \Dmorenof\SdkGenerator\Parsing\FormSupport::MULTIPART], true)) {
+        if (!in_array($body->mediaType, [\SDKGenerator\Generator\Parsing\FormSupport::MEDIA, \SDKGenerator\Generator\Parsing\FormSupport::MULTIPART], true)) {
             $schema = $this->effectiveSchema($body->schema);
             if ($schema->kind !== SchemaKind::Object || $body->schema->kind === SchemaKind::Reference) {
                 $type = $this->typeFor($schema, $operation->operationId . 'Body', $files, 'Request');
-                $resolved = \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($body->schema, array_values($this->modelDefinitions));
+                $resolved = \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($body->schema, array_values($this->modelDefinitions));
                 return PhpParameterTypeResolver::nullableType($type, $resolved->nullable);
             }
         }
@@ -2129,10 +2129,10 @@ final class PhpContractEmitter
         return $this->reference($schema);
     }
 
-    private function binaryResponse(\Dmorenof\SdkGenerator\Contract\ResponseDefinition $response): bool {
+    private function binaryResponse(\SDKGenerator\Generator\Contract\ResponseDefinition $response): bool {
         return $response->schema !== null && $response->mediaType !== null
-            && \Dmorenof\SdkGenerator\Parsing\RawMediaSupport::rawMedia($response->mediaType)
-            && \Dmorenof\SdkGenerator\Parsing\SchemaReferences::resolve($response->schema, array_values($this->modelDefinitions))->format === 'binary';
+            && \SDKGenerator\Generator\Parsing\RawMediaSupport::rawMedia($response->mediaType)
+            && \SDKGenerator\Generator\Parsing\SchemaReferences::resolve($response->schema, array_values($this->modelDefinitions))->format === 'binary';
     }
 
     private function successResponseType(OperationDefinition $operation, array &$files): string
@@ -2183,7 +2183,7 @@ final class PhpContractEmitter
             ];
             return ($nullable ? '?' : '') . $type;
         }
-        $encoding = count($success) === 1 && !$hasSuccessRange ? \Dmorenof\SdkGenerator\Parsing\StreamingSupport::encoding($success[0]->mediaType) : null;
+        $encoding = count($success) === 1 && !$hasSuccessRange ? \SDKGenerator\Generator\Parsing\StreamingSupport::encoding($success[0]->mediaType) : null;
         if ($encoding !== null) {
             $schema = $success[0]->schema === null ? null : $this->effectiveSchema($success[0]->schema);
             $this->operationSuccessTypes[$operation->operationId] = [
@@ -2225,7 +2225,7 @@ final class PhpContractEmitter
                         $this->operationResponseHint($operation, count($withSchema) > 1 || $response->status === 'default' ? $response->status : null), $files));
                 $byStatus[$response->status] = ['type' => $type, 'schemaNullable' => $schema?->nullable ?? false];
                 if ($response->mediaType !== null && $response->mediaType !== 'application/json') { $byStatus[$response->status]['mediaType'] = $response->mediaType; }
-                if ($response->mediaType !== null && \Dmorenof\SdkGenerator\Parsing\RawMediaSupport::rawMedia($response->mediaType)) { $byStatus[$response->status]['encoding'] = $this->binaryResponse($response) ? 'binary' : 'text'; }
+                if ($response->mediaType !== null && \SDKGenerator\Generator\Parsing\RawMediaSupport::rawMedia($response->mediaType)) { $byStatus[$response->status]['encoding'] = $this->binaryResponse($response) ? 'binary' : 'text'; }
                 if ($schema?->validation !== null && $schema->validation !== []) { $byStatus[$response->status]['rules'] = $schema->validation; }
                 $nullable = $nullable || $schema === null || $schema->nullable;
                 if ($type !== null) {
@@ -2265,7 +2265,7 @@ final class PhpContractEmitter
             'noContentAllowed' => $noContentAllowed,
             'rules' => $effectiveResponse->validation,
             'mediaType' => $response->mediaType ?? 'application/json',
-            'encoding' => $response->mediaType !== null && \Dmorenof\SdkGenerator\Parsing\RawMediaSupport::rawMedia($response->mediaType) ? 'text' : 'json',
+            'encoding' => $response->mediaType !== null && \SDKGenerator\Generator\Parsing\RawMediaSupport::rawMedia($response->mediaType) ? 'text' : 'json',
         ];
         return ($nullable ? '?' : '') . $type;
     }
@@ -2304,7 +2304,7 @@ final class PhpContractEmitter
      * The inline error body of a response that gets a model of its own, or null when it has none (a reference to a
      * named model, a binary or raw body, the `default` response, an open map).
      */
-    private function inlineErrorSchema(\Dmorenof\SdkGenerator\Contract\ResponseDefinition $response): ?SchemaDefinition
+    private function inlineErrorSchema(\SDKGenerator\Generator\Contract\ResponseDefinition $response): ?SchemaDefinition
     {
         if ($response->schema === null || $response->status === 'default' || preg_match('/^2(?:[0-9]{2}|XX)$/', $response->status) === 1
             || $this->binaryResponse($response)) {

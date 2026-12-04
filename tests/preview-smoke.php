@@ -13,13 +13,13 @@ function checkPreview(bool $actual, string $message): void
 
 $api = $argv[1] ?? '';
 if ($api === 'accounts') {
-    $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+    $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
         public array $calls = [];
 
-        public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+        public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
         {
             $this->calls[] = compact('method', 'url', 'headers', 'body');
-            return new \Dmorenof\SdkRuntime\Transport\HttpResponse(
+            return new \SDKGenerator\Runtime\Transport\HttpResponse(
                 $method === 'GET' ? 200 : 201,
                 json_encode([
                     'id' => 27, 'name' => 'Example user', 'role' => 'admin',
@@ -29,7 +29,7 @@ if ($api === 'accounts') {
             );
         }
     };
-    $client = \Preview\AccountsSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
+    $client = \Preview\AccountsSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://api.example.test/v1', transport: $transport));
     $user = $client->resource(\Preview\AccountsSdk\Resources\Users::class)->getById(27, new \Preview\AccountsSdk\GetParams\Users\ById((object) ['verbose' => true]));
     checkPreview($user instanceof \Preview\AccountsSdk\DTOs\User, 'Accounts DTO type mismatch');
     checkPreview($user->role === \Preview\AccountsSdk\Enums\User\RoleEnum::Admin, 'Accounts enum mismatch');
@@ -46,13 +46,13 @@ if ($api === 'accounts') {
         'Accounts POST JSON mismatch',
     );
 } elseif ($api === 'catalog') {
-    $transport = new class implements \Dmorenof\SdkRuntime\Transport\TransportInterface {
+    $transport = new class implements \SDKGenerator\Runtime\Transport\TransportInterface {
         public array $calls = [];
 
-        public function send(string $method, string $url, array $headers, ?string $body): \Dmorenof\SdkRuntime\Transport\HttpResponse
+        public function send(string $method, string $url, array $headers, ?string $body): \SDKGenerator\Runtime\Transport\HttpResponse
         {
             $this->calls[] = compact('method', 'url', 'headers', 'body');
-            return new \Dmorenof\SdkRuntime\Transport\HttpResponse(
+            return new \SDKGenerator\Runtime\Transport\HttpResponse(
                 $method === 'GET' ? 200 : 201,
                 json_encode([
                     'sku' => 'BOOK-09', 'title' => 'Example book', 'price' => 19.75,
@@ -63,7 +63,7 @@ if ($api === 'accounts') {
             );
         }
     };
-    $client = \Preview\CatalogSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://catalog.example.test/api/v2', transport: $transport));
+    $client = \Preview\CatalogSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://catalog.example.test/api/v2', transport: $transport));
     $book = $client->resource(\Preview\CatalogSdk\Resources\Books::class)->getBySku('BOOK-09', new \Preview\CatalogSdk\GetParams\Books\BySku((object) ['expand' => false]));
     checkPreview($book instanceof \Preview\CatalogSdk\DTOs\Book, 'Catalog DTO type mismatch');
     checkPreview($book->price === 19.75, 'Catalog float mismatch');
@@ -112,7 +112,7 @@ if ($api === 'accounts') {
         }
     ));
 
-    $client = \Preview\AccountsSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make(
+    $client = \Preview\AccountsSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make(
         'https://api.example.test/v1',
         new \GuzzleHttp\Client(['handler' => $stack]),
         ['Authorization' => 'Bearer example'],
@@ -131,7 +131,7 @@ if ($api === 'accounts') {
     $stack = \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\MockHandler([
         new \GuzzleHttp\Psr7\Response(200, [], $payload),
     ]));
-    $client = \Preview\CatalogSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make(
+    $client = \Preview\CatalogSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make(
         'https://catalog.example.test/api/v2',
         new \GuzzleHttp\Client(['handler' => $stack]),
     ));

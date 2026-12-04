@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Diagnostics\DocumentInspector;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
-use Dmorenof\SdkRuntime\Security\SecurityCredentials;
-use Dmorenof\SdkRuntime\Security\TokenProviderInterface;
+use SDKGenerator\Generator\Diagnostics\DocumentInspector;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Runtime\Security\SecurityCredentials;
+use SDKGenerator\Runtime\Security\TokenProviderInterface;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -39,7 +39,7 @@ final class OAuthSecurityTest extends TestCase
         ];
     }
 
-    private static function normalize(array $document): \Dmorenof\SdkGenerator\Contract\ApiContract
+    private static function normalize(array $document): \SDKGenerator\Generator\Contract\ApiContract
     {
         return (new SpecificationNormalizer())->fromJson(json_encode($document, JSON_THROW_ON_ERROR));
     }
@@ -126,7 +126,7 @@ final class OAuthSecurityTest extends TestCase
             $history = [];
             $stack = HandlerStack::create(new MockHandler([new Response(200, ['Content-Type' => 'application/json'], '{"id":1}'), new Response(200, ['Content-Type' => 'application/json'], '{"id":2}')]));
             $stack->push(Middleware::history($history));
-            $configuration = new \Dmorenof\SdkRuntime\Configuration();
+            $configuration = new \SDKGenerator\Runtime\Configuration();
             $configuration->baseUrl = 'https://api.example.test';
             $configuration->httpClient = new Client(['handler' => $stack]);
             $configuration->securityCredentials = new SecurityCredentials(['OAuth2' => $provider, 'Oidc' => $provider]);

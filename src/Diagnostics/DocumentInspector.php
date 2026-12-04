@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Diagnostics;
+namespace SDKGenerator\Generator\Diagnostics;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Generation\PhpModelNameResolver;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Generation\PhpModelNameResolver;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use Symfony\Component\Yaml\Yaml;
 
 /** String inspection stays in memory; explicit file inspection reads a confined local graph. */
@@ -14,8 +14,8 @@ final class DocumentInspector
     public function inspectFile(string $file, ?string $referenceRoot = null): array
     {
         try {
-            return $this->inspectBundle((new \Dmorenof\SdkGenerator\Parsing\LocalFileBundler())->bundle($file, $referenceRoot));
-        } catch (\Dmorenof\SdkGenerator\Parsing\FileReferenceException $exception) {
+            return $this->inspectBundle((new \SDKGenerator\Generator\Parsing\LocalFileBundler())->bundle($file, $referenceRoot));
+        } catch (\SDKGenerator\Generator\Parsing\FileReferenceException $exception) {
             return [
                 'source' => realpath($file) ?: $file,
                 'sourceSha256' => null,
@@ -25,7 +25,7 @@ final class DocumentInspector
         }
     }
 
-    public function inspectBundle(\Dmorenof\SdkGenerator\Parsing\DocumentBundle $bundle): array
+    public function inspectBundle(\SDKGenerator\Generator\Parsing\DocumentBundle $bundle): array
     {
         $json = json_encode($bundle->document, JSON_THROW_ON_ERROR);
         $report = $this->inspect($json, sourceName: $bundle->source);
@@ -43,14 +43,14 @@ final class DocumentInspector
         $generated = false;
         try {
             $document = match ($format) {
-                'json' => \Dmorenof\SdkGenerator\Parsing\SpecificationData::json($source),
-                'yaml' => \Dmorenof\SdkGenerator\Parsing\SpecificationData::yaml($source),
+                'json' => \SDKGenerator\Generator\Parsing\SpecificationData::json($source),
+                'yaml' => \SDKGenerator\Generator\Parsing\SpecificationData::yaml($source),
                 default => throw new \InvalidArgumentException("Unsupported input format: $format"),
             };
             if (!is_array($document) || array_is_list($document)) {
                 throw new \InvalidArgumentException('API specification must be an object.');
             }
-            $diagnostics = (new ContractAuditor())->audit(\Dmorenof\SdkGenerator\Parsing\MediaRanges::resolve(\Dmorenof\SdkGenerator\Parsing\EnumUnions::collapse($document)), $sourceName);
+            $diagnostics = (new ContractAuditor())->audit(\SDKGenerator\Generator\Parsing\MediaRanges::resolve(\SDKGenerator\Generator\Parsing\EnumUnions::collapse($document)), $sourceName);
             $normalizer = new SpecificationNormalizer(repair: true);
             $contract = $format === 'yaml' ? $normalizer->fromYaml($source) : $normalizer->fromJson($source);
             $normalized = true;

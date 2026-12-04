@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Generation;
+namespace SDKGenerator\Generator\Generation;
 
 /**
  * Everything the resource emitter needs from what the contract emitter already worked out: security schemes,
@@ -15,8 +15,8 @@ final readonly class ResourceContext
      * @param array<string,array<int|string,array{type:?string,schemaNullable:bool,rules?:array<string,mixed>,mediaType?:string}>> $errorResponses
      * @param array<string,array{identifier:?array,payload:?array}> $requestTypes Operation ID => public arguments.
      * @param array<string,string> $groupOverrides
-     * @param list<\Dmorenof\SdkGenerator\Contract\ModelDefinition> $formModels
-     * @param list<\Dmorenof\SdkGenerator\Contract\SecuritySchemeDefinition> $securitySchemes
+     * @param list<\SDKGenerator\Generator\Contract\ModelDefinition> $formModels
+     * @param list<\SDKGenerator\Generator\Contract\SecuritySchemeDefinition> $securitySchemes
      */
     public function __construct(
         public array $securitySchemes,

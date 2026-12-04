@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Diagnostics\DocumentInspector;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Diagnostics\DocumentInspector;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 final class HttpContractMetadataTest extends TestCase
@@ -15,7 +15,7 @@ final class HttpContractMetadataTest extends TestCase
         return json_decode(file_get_contents(__DIR__ . '/fixtures/' . $fixture), true, 512, JSON_THROW_ON_ERROR);
     }
 
-    private static function normalize(array $document): \Dmorenof\SdkGenerator\Contract\ApiContract
+    private static function normalize(array $document): \SDKGenerator\Generator\Contract\ApiContract
     {
         return (new SpecificationNormalizer())->fromJson(json_encode($document, JSON_THROW_ON_ERROR));
     }
@@ -146,7 +146,7 @@ final class HttpContractMetadataTest extends TestCase
         try {
             (new SpecificationNormalizer())->fromJson(json_encode($document, JSON_THROW_ON_ERROR), strict: true, sourceName: 'source.json');
             self::fail('Strict normalization accepted an unimplemented HTTP option.');
-        } catch (\Dmorenof\SdkGenerator\Diagnostics\CompatibilityException $exception) {
+        } catch (\SDKGenerator\Generator\Diagnostics\CompatibilityException $exception) {
             self::assertSame('source.json', $exception->diagnostics[0]->source);
             self::assertSame('/paths/~1users~1{id}/get/parameters/1/style', $exception->diagnostics[0]->pointer);
             self::assertSame('getUser', $exception->diagnostics[0]->operationId);
@@ -157,7 +157,7 @@ final class HttpContractMetadataTest extends TestCase
     {
         $document = self::document();
         $document['paths']['/users/{id}']['get']['parameters'][1]['style'] = 'deepObject';
-        $this->expectException(\Dmorenof\SdkGenerator\Diagnostics\CompatibilityException::class);
+        $this->expectException(\SDKGenerator\Generator\Diagnostics\CompatibilityException::class);
         $this->expectExceptionMessage('source.yaml#/paths/~1users~1{id}/get/parameters/1/style');
         (new SpecificationNormalizer())->fromYaml(\Symfony\Component\Yaml\Yaml::dump($document, 20, 2), strict: true, sourceName: 'source.yaml');
     }

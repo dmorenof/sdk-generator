@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Tests;
-use Dmorenof\SdkGenerator\Acceptance\OpenApiAcceptanceAnalyzer;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+namespace SDKGenerator\Generator\Tests;
+use SDKGenerator\Generator\Acceptance\OpenApiAcceptanceAnalyzer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
 final class ServerRoutesGenerationTest extends TestCase {
     private static function document(): array { return json_decode(file_get_contents(__DIR__ . '/fixtures/server-routes-openapi31.json'), true, 512, JSON_THROW_ON_ERROR); }
-    private static function contract(array $document): \Dmorenof\SdkGenerator\Contract\ApiContract { return (new SpecificationNormalizer())->fromJson(json_encode($document, JSON_THROW_ON_ERROR), strict: true); }
+    private static function contract(array $document): \SDKGenerator\Generator\Contract\ApiContract { return (new SpecificationNormalizer())->fromJson(json_encode($document, JSON_THROW_ON_ERROR), strict: true); }
     private static function files(array $document): array { return (new PhpExecutableEmitter('Example\\ServerRoutesSdk', 'example/server-routes'))->emit(self::contract($document)); }
     public static function setUpBeforeClass(): void {
         $files = self::files(self::document());
@@ -21,7 +21,7 @@ final class ServerRoutesGenerationTest extends TestCase {
             public array $calls = [];
             public function sendRequest(\Psr\Http\Message\RequestInterface $request): \Psr\Http\Message\ResponseInterface { $this->calls[] = $request; return new \GuzzleHttp\Psr7\Response(204); }
         };
-        return [\Example\ServerRoutesSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://configured.test/v9', httpClient: $http)), $http];
+        return [\Example\ServerRoutesSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://configured.test/v9', httpClient: $http)), $http];
     }
     public function testDefaultExpansionScopeAndJsonYamlDialects(): void {
         $document = self::document(); $contract = self::contract($document); $files = self::files($document);

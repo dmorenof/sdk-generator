@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace Dmorenof\SdkGenerator\Tests;
+namespace SDKGenerator\Generator\Tests;
 
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 
 /** The generated client carries the `openIdConnectUrl` of an OpenID Connect scheme, so the SDK can run the discovery. */
@@ -56,7 +56,7 @@ final class OpenIdConnectDiscoveryGenerationTest extends TestCase
                     return new \GuzzleHttp\Psr7\Response(200, [], json_encode(['issuer' => $this->issuer, 'authorization_endpoint' => $this->issuer . '/authorize', 'token_endpoint' => $this->issuer . '/token'], JSON_THROW_ON_ERROR));
                 }
             };
-            $endpoints = \Example\OidcRun\Client::openIdDiscovery('oidc', new \Dmorenof\SdkRuntime\Security\DiscoveryOptions($http))->configuration()->endpoints();
+            $endpoints = \Example\OidcRun\Client::openIdDiscovery('oidc', new \SDKGenerator\Runtime\Security\DiscoveryOptions($http))->configuration()->endpoints();
             self::assertSame(['https://login.example.test/tenant/.well-known/openid-configuration'], $http->urls);
             self::assertSame($issuer . '/token', $endpoints->tokenUrl);
             self::assertSame($issuer, $endpoints->issuer);

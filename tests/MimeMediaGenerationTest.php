@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-namespace Dmorenof\SdkGenerator\Tests;
-use Dmorenof\SdkGenerator\Generation\PhpExecutableEmitter;
-use Dmorenof\SdkGenerator\Parsing\SpecificationNormalizer;
+namespace SDKGenerator\Generator\Tests;
+use SDKGenerator\Generator\Generation\PhpExecutableEmitter;
+use SDKGenerator\Generator\Parsing\SpecificationNormalizer;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
@@ -19,7 +19,7 @@ final class MimeMediaGenerationTest extends TestCase {
             public array $calls = []; public int $status = 200; public string $body = 'reply';
             public function sendRequest(\Psr\Http\Message\RequestInterface $request): \Psr\Http\Message\ResponseInterface { $this->calls[] = $request; return new \GuzzleHttp\Psr7\Response($this->status, [], $this->body); }
         };
-        return [\Example\MimeMediaSdk\Client::connect(\Dmorenof\SdkGenerator\Tests\Support\Cfg::make('https://example.test', httpClient: $http)), $http];
+        return [\Example\MimeMediaSdk\Client::connect(\SDKGenerator\Generator\Tests\Support\Cfg::make('https://example.test', httpClient: $http)), $http];
     }
     public function testJsonYamlAndOpenApi30RetainTheSameMediaContract(): void {
         $document = self::document(); $files = self::files($document);
@@ -56,7 +56,7 @@ final class MimeMediaGenerationTest extends TestCase {
         self::assertSame('application/problem+json, application/xml, application/pdf, text/csv, image/png', $http->calls[0]->getHeaderLine('Accept'));
         foreach ([[406, "error,csv\n"], [409, "\0\xfferror"]] as [$status, $body]) {
             $http->status = $status; $http->body = $body;
-            try { $mixed->get(); self::fail('HTTP failure became success.'); } catch (\Dmorenof\SdkRuntime\ApiException $error) { self::assertSame($body, $error->payload); self::assertNull($error->getPrevious()); }
+            try { $mixed->get(); self::fail('HTTP failure became success.'); } catch (\SDKGenerator\Runtime\ApiException $error) { self::assertSame($body, $error->payload); self::assertNull($error->getPrevious()); }
         }
     }
     public function testSwaggerFileMimeAndUnsupportedStructuredRawContracts(): void {
