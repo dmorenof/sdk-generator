@@ -12,6 +12,13 @@ Una versión se publica cuando el trabajo está **terminado y probado**, y solo 
 
 El workflow `Live public APIs` genera un SDK desde la especificación **sin modificar** de cada API pública, lo analiza con PHPStan al máximo y llama al servidor real. Hoy: Swagger Petstore v3 (OpenAPI 3.0), Swagger Petstore v2 (Swagger 2.0), Frankfurter (OpenAPI 3.1) y httpbin (Swagger 2.0). Cada API que se añadió encontró algo que arreglar. El contrato real de Casafari (OpenAPI 3.1) se genera estrictamente y se mide contra OpenAPI Generator con el workflow `audit-casafari` del runtime.
 
+## Benchmarks
+
+Todos están listados en [benchmark/README.md](benchmark/README.md) con dónde se publica cada cifra y cómo se repite. Última medición completa: **2026-12-04** (generador 1.19.0, runtime 1.16.0). Al publicar una versión que cambie el código generado o el runtime, repetir los tres workflows de auditoría del runtime y los scripts de `benchmark/competitors/`, y actualizar las cifras en todos los sitios de la última columna de esa tabla (incluido el portfolio).
+
+- [ ] Fern y la generación se miden en una sola máquina; no hay workflow para ellos (Fern necesita su CLI y Docker).
+- [ ] PHPStan sobre el código de Fern y OpenAPI Generator (COMPARISON §5) se midió el 2026-12-03 y no se ha repetido.
+
 ## Pendiente
 
 **Objetivo: cobertura completa de OpenAPI.** Lo que sigue es lo que falta para llegar, no un alcance elegido. Los puntos que el propio repositorio documenta como límites actuales ([docs/SUPPORTED_SCOPE.md](docs/SUPPORTED_SCOPE.md), «Remaining boundaries»):

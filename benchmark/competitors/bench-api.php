@@ -3,12 +3,13 @@ declare(strict_types=1);
 
 /**
  * One process, one SDK, one scenario against a real public API's published contract; prints one JSON line.
- * Usage: AUTOLOAD=/path/vendor/autoload.php ANSWERS=/dir php bench-api.php <api> <ours|oag|fern> <scenario> <calls>
+ * Usage: php bench-api.php <api> <ours|oag|fern> <scenario> <calls> [<vendor/autoload.php> <answers dir>]
+ *        (or AUTOLOAD=… ANSWERS=… in the environment instead of the last two arguments)
  * Copy of sdk-runtime's audit/bench-api.php with a Fern client added for PokeAPI (docs/COMPARISON.md).
  * The answers are real ones, fetched once before the run (ANSWERS/<scenario>.json), and the same for both tools: a Guzzle
  * mock handler, no network during the measurement. The model that comes back must carry what was sent, or the speed means nothing.
  */
-require getenv('AUTOLOAD') ?: throw new RuntimeException('Set AUTOLOAD.');
+require ($argv[5] ?? null) ?: getenv('AUTOLOAD') ?: throw new RuntimeException('Set AUTOLOAD or pass the autoloader.');
 
 use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
@@ -17,7 +18,7 @@ use GuzzleHttp\Psr7\Response;
 
 [, $api, $tool, $scenario, $calls] = $argv + [null, 'pokeapi', 'ours', 'pokemon', '2000'];
 $calls = (int) $calls;
-$answers = rtrim(getenv('ANSWERS') ?: throw new RuntimeException('Set ANSWERS.'), '/');
+$answers = rtrim(($argv[6] ?? null) ?: getenv('ANSWERS') ?: throw new RuntimeException('Set ANSWERS or pass the folder.'), '/');
 $body = file_get_contents("$answers/$scenario.json") ?: throw new RuntimeException("Missing $scenario.json");
 $sent = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
 
