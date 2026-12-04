@@ -42,7 +42,7 @@ php benchmark/competitors/validate.php ours age_max /tmp/bench/val   # one case 
 
 ## Last results (2026-12-04)
 
-GitHub Actions (PHP 8.4.28), ours against OpenAPI Generator, medians; runs [`audit-apis`](https://github.com/sdk-generator/sdk-runtime/actions/runs/47224807979), [`audit-casafari`](https://github.com/sdk-generator/sdk-runtime/actions/runs/47224812832), [`audit-speed` accounts](https://github.com/sdk-generator/sdk-runtime/actions/runs/47224817183) and [orders](https://github.com/sdk-generator/sdk-runtime/actions/runs/47224821787):
+GitHub Actions (PHP 8.4.28), ours against OpenAPI Generator, medians; runs [`audit-apis`](https://github.com/sdk-generator/sdk-runtime/actions/runs/47224807979), [`audit-casafari`](https://github.com/sdk-generator/sdk-runtime/actions/runs/47224812832), [`audit-speed` accounts](https://github.com/sdk-generator/sdk-runtime/actions/runs/47361384557) and [orders](https://github.com/sdk-generator/sdk-runtime/actions/runs/47361388973) (repeated with runtime and generator 2.0.0; the ratios did not move from 1.16.0):
 
 | | Generated code | Everything installed | Time per call | PHP peak memory |
 | --- | ---: | ---: | ---: | ---: |
@@ -53,13 +53,13 @@ GitHub Actions (PHP 8.4.28), ours against OpenAPI Generator, medians; runs [`aud
 | met.no, compact / complete forecast | 58 KB vs 386 KB | 2.76 MB vs 1.85 MB | 0.33× / 0.36× | 0.47× / 0.48× |
 | Memory growth over thousands of calls | | | | 4 KiB vs 4 to 3,130 KiB |
 
-| First call in a fresh process (median of 41) | ours | OpenAPI Generator | ratio |
+| First call in a fresh process, small contract (median of 41) | ours | OpenAPI Generator | ratio |
 | --- | ---: | ---: | ---: |
-| `accounts`, no OPcache / OPcache file cache | 6.08 / 2.19 ms | 4.86 / 1.74 ms | 1.25× / 1.26× |
-| `orders` (a list of models), no OPcache / file cache | 3.47 / 1.44 ms | 2.81 / 1.17 ms | 1.23× / 1.23× |
-| Whole process, `accounts` | 12.69 ms | 11.17 ms | 1.14× |
+| `accounts`, no OPcache / OPcache file cache | 5.81 / 2.14 ms | 4.62 / 1.71 ms | 1.26× / 1.25× |
+| `orders` (a list of models), no OPcache / file cache | 4.77 / 1.87 ms | 3.87 / 1.54 ms | 1.23× / 1.21× |
+| Whole process, `accounts` | 12.13 ms | 10.68 ms | 1.14× |
 | Files compiled for the first call | 36 | 26 | |
-| Warm call, best of 7 × 20,000 (`accounts` / `orders`) | 69.9 / 35.8 µs | 64.6 / 45.1 µs | 1.08× / 0.79× |
+| Warm call, best of 7 × 20,000 (`accounts` / `orders`) | 71.4 / 38.4 µs | 65.9 / 52.8 µs | 1.08× / 0.73× |
 
 Local (4 vCPU Xeon 2.1 GHz, PHP 8.4 in Docker, no OPcache unless said), raw lines in [`competitors/results/`](competitors/results/):
 
@@ -87,5 +87,5 @@ Local (4 vCPU Xeon 2.1 GHz, PHP 8.4 in Docker, no OPcache unless said), raw line
 Measurements made once to take a design decision; their conclusions are recorded where the decision is.
 
 - **Unions by marks** (runtime 1.16.0, generator 1.19.0): Stripe went from 336 MB of PHP to 13.5 MB and its first call from 14.4 to 4.9 ms. Figures in the runtime's [CHANGELOG](https://github.com/sdk-generator/sdk-runtime/blob/main/CHANGELOG.md) (1.16.0).
-- **Preloading when the client is built** (2026-12-03, runtime 1.14.2): it only moves the cost of the first call to the construction, so it was not adopted; `opcache.preload` brought the first call to about 0.75 ms.
+- **Preloading when the client is built** (2026-12-03, runtime 1.14.2): it only moves the cost of the first call to the construction, so it was not adopted; `opcache.preload` brought the first call to about 0.75 ms (local Docker, not the runner; not repeated since).
 - **The first exploratory comparison** (October 2026, synthetic contracts, an early SDK): [history/](history/), kept for the record.
